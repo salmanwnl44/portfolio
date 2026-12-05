@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Designing Yavin Architect: The Verification Harness That Keeps AI Agents From Drifting — Salman Ansari</title>
+<title>Designing Yavin Architect: The Verification Harness That Keeps AI Agents From Drifting â€” Salman Ansari</title>
 <meta name="description" content="A deep dive into Yavin Architect: an append-only cryptographic ledger, single-writer Arbiter, Temporal design sessions, pure checks engine, and a dual-backend knowledge plane built to keep AI agents grounded." />
 <meta name="author" content="Salman Ansari" />
 <meta name="theme-color" content="#0b0d0e" />
@@ -50,15 +50,15 @@
 <main id="main" class="wrap">
   <article class="article">
     <header class="article-head">
-      <a class="back-link" href="./blog">← all posts</a>
-      <div class="post-meta" style="margin-bottom:10px"><span>Deep dive</span><span class="sep">·</span><span>Architecture Spec</span></div>
+      <a class="back-link" href="./blog">â† all posts</a>
+      <div class="post-meta" style="margin-bottom:10px"><span>Deep dive</span><span class="sep">Â·</span><span>Architecture Spec</span></div>
       <h1 class="article-title">Designing Yavin Architect: The Verification Harness That Keeps AI Agents From Drifting</h1>
-      <p class="article-desc">Autonomous code agents don't fail by throwing exceptions. They fail silently: subtly altering system models, inventing facts, hallucinating API signatures, and forgetting constraints. Here is how we engineered Yavin Architect — a rigorous, append-only, contract-driven verification platform that governs every proposal with mathematical determinism.</p>
+      <p class="article-desc">Autonomous code agents don't fail by throwing exceptions. They fail silently: subtly altering system models, inventing facts, hallucinating API signatures, and forgetting constraints. Here is how we engineered Yavin Architect â€” a rigorous, append-only, contract-driven verification platform that governs every proposal with mathematical determinism.</p>
       <div class="author">
-        <img src="./assets/portrait.jpg" alt="Salman Ansari" width="36" height="36" />
+        <img src="./assets/portrait-anime.jpg" alt="Salman Ansari" width="36" height="36" />
         <div>
           <div class="author-name">Salman Ansari</div>
-          <div class="author-meta"><time datetime="2026-11-16">16 November 2026</time> · 14 min read</div>
+          <div class="author-meta"><time datetime="2026-11-16">16 November 2026</time> Â· 14 min read</div>
         </div>
       </div>
     </header>
@@ -72,46 +72,46 @@
       <div style="font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary); overflow-x: auto; padding: 12px 0;">
         <pre style="margin: 0; color: #f43f5e;">
 [ Agents / External Ingestion ]
-           │  (Proposes Candidates: Claims, Model Patches, Checks)
-           ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  BOUNDARY VALIDATION: phase0-contracts (JSON Schema Draft 2020-12)     │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  THE ARBITER (Single Writer // Advisory Lock // Deterministic Rules)   │
-│  - Refuses: Schema violation, base moved, cyclic graphs, bad units     │
-│  - Stamps:  Dense sequence (seq=0,1,2..), Canonical SHA-256 prev_hash  │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  THE LEDGER (PostgreSQL `events` table // Trigger-Enforced Append-Only)│
-│  * UPDATE / DELETE / TRUNCATE triggers raise SQLSTATE errors.          │
-└──────────────┬──────────────────────────────────────────┬──────────────┘
-               │                                          │
-               ▼                                          ▼
-┌──────────────────────────────┐          ┌──────────────────────────────┐
-│  ARBITER STATE (`arb_*`)     │          │  READ-MODEL PROJECTIONS      │
-│  Synchronous in-transaction  │          │  Async Projector (`proj_*`)  │
-│  epistemic state for Arbiter │          │  Deterministic fold for API  │
-└──────────────────────────────┘          └──────────────┬───────────────┘
-                                                         │
-               ┌─────────────────────────────────────────┴───────────────┐
-               ▼                                                         ▼
-┌──────────────────────────────┐          ┌──────────────────────────────┐
-│  PURE CHECKS ENGINE (M3)     │          │  CLAIM-FIRST KNOWLEDGE (M8)  │
-│  Zero DB / Zero Network      │          │  Dual Store: AGE & SQL Graph │
-│  check(model, ctx) -> Verdict│          │  Dual Vector: pgvector/Exact │
-└──────────────┬───────────────┘          └──────────────┬───────────────┘
-               │                                         │
-               └────────────────────┬────────────────────┘
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  TEMPORAL DESIGN SESSIONS (M6) // Durable Multi-Phase State Machine    │
-│  Problem Formulation → Exploration → Convergence → Human Gate Sign-off │
-└────────────────────────────────────────────────────────────────────────┘
+           â”‚  (Proposes Candidates: Claims, Model Patches, Checks)
+           â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  BOUNDARY VALIDATION: phase0-contracts (JSON Schema Draft 2020-12)     â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                   â”‚
+                                   â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  THE ARBITER (Single Writer // Advisory Lock // Deterministic Rules)   â”‚
+â”‚  - Refuses: Schema violation, base moved, cyclic graphs, bad units     â”‚
+â”‚  - Stamps:  Dense sequence (seq=0,1,2..), Canonical SHA-256 prev_hash  â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                   â”‚
+                                   â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  THE LEDGER (PostgreSQL `events` table // Trigger-Enforced Append-Only)â”‚
+â”‚  * UPDATE / DELETE / TRUNCATE triggers raise SQLSTATE errors.          â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+               â”‚                                          â”‚
+               â–¼                                          â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  ARBITER STATE (`arb_*`)     â”‚          â”‚  READ-MODEL PROJECTIONS      â”‚
+â”‚  Synchronous in-transaction  â”‚          â”‚  Async Projector (`proj_*`)  â”‚
+â”‚  epistemic state for Arbiter â”‚          â”‚  Deterministic fold for API  â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                                         â”‚
+               â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+               â–¼                                                         â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  PURE CHECKS ENGINE (M3)     â”‚          â”‚  CLAIM-FIRST KNOWLEDGE (M8)  â”‚
+â”‚  Zero DB / Zero Network      â”‚          â”‚  Dual Store: AGE & SQL Graph â”‚
+â”‚  check(model, ctx) -> Verdictâ”‚          â”‚  Dual Vector: pgvector/Exact â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+               â”‚                                         â”‚
+               â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                    â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  TEMPORAL DESIGN SESSIONS (M6) // Durable Multi-Phase State Machine    â”‚
+â”‚  Problem Formulation â†’ Exploration â†’ Convergence â†’ Human Gate Sign-off â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
         </pre>
       </div>
     </div>
@@ -137,7 +137,7 @@
     <div class="code">
       <div class="code-head">
         <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>PostgreSQL Append-Only Trigger — schema.sql</span>
+        <span>PostgreSQL Append-Only Trigger â€” schema.sql</span>
       </div>
       <pre><code>CREATE OR REPLACE FUNCTION trg_events_immutable()
 RETURNS TRIGGER AS $$
@@ -232,20 +232,20 @@ FOR EACH STATEMENT EXECUTE FUNCTION trg_events_immutable();</code></pre>
         <span>Session State Machine Flow</span>
       </div>
       <pre><code>PHASE 1: PROBLEM FORMULATION
-   │  → Agent audits requirements & linting rules
-   ▼
+   â”‚  â†’ Agent audits requirements & linting rules
+   â–¼
 PHASE 2: CONTEXT COMPILATION
-   │  → Knowledge retrieval pulls relevant claims & boundary models
-   ▼
+   â”‚  â†’ Knowledge retrieval pulls relevant claims & boundary models
+   â–¼
 PHASE 3: EXPLORATION & CANDIDATE SYNTHESIS
-   │  → Agent synthesizes model patches & claims
-   ▼
+   â”‚  â†’ Agent synthesizes model patches & claims
+   â–¼
 PHASE 4: VERIFICATION & CHECKS RUNNER
-   │  → Pure checks evaluate structural integrity & cyclic rules
-   ▼
+   â”‚  â†’ Pure checks evaluate structural integrity & cyclic rules
+   â–¼
 PHASE 5: HUMAN GATE DECISION
-   │  → APPROVE  │  APPROVE_WITH_RISKS (Signs Waiver)  │  REJECT
-   ▼
+   â”‚  â†’ APPROVE  â”‚  APPROVE_WITH_RISKS (Signs Waiver)  â”‚  REJECT
+   â–¼
 PHASE 6: ARBITER COMMIT & CONVERGENCE</code></pre>
     </div>
 
@@ -257,13 +257,13 @@ PHASE 6: ARBITER COMMIT & CONVERGENCE</code></pre>
     <p>Building Yavin Architect taught us several foundational truths about building software with AI agents:</p>
 
     <ul class="list">
-      <li><span class="mark-strong">Contracts must be frozen early</span>: Our Phase 0 JSON schemas were frozen at v1.0 and then v1.2. When a contract caused friction during implementation, our engineers were not allowed to edit the schema — they documented the issue in <code>contracts-PROPOSALS.md</code> and worked around it. This discipline kept our ground truth inviolable.</li>
+      <li><span class="mark-strong">Contracts must be frozen early</span>: Our Phase 0 JSON schemas were frozen at v1.0 and then v1.2. When a contract caused friction during implementation, our engineers were not allowed to edit the schema â€” they documented the issue in <code>contracts-PROPOSALS.md</code> and worked around it. This discipline kept our ground truth inviolable.</li>
       <li><span class="mark-strong">Models should propose, never decide</span>: In our ingestion and extraction pipeline, LLMs extract candidate claims and cite exact verbatim quotes. The pipeline itself determines taint, calculates provenance, verifies the quote exists in the segment, and computes confidence. Never give an LLM write access to your primary domain tables.</li>
       <li><span class="mark-strong">Waivers are human-only</span>: When an architectural check fails (e.g. a performance budget or interface invariant), an AI agent is forbidden from signing a waiver. It can only flag the finding as an open risk. Only a human engineer through the gate UI can approve with risks, permanently recording their identity on the ledger.</li>
     </ul>
 
     <div class="alert alert-tip">
-      <span class="ico" aria-hidden="true">✓</span>
+      <span class="ico" aria-hidden="true">âœ“</span>
       <div><strong>Summary:</strong> By pairing an append-only cryptographic event ledger with a single-writer Arbiter and deterministic checks, Yavin Architect turns AI from an erratic generation tool into a verifiable engineering partner.</div>
     </div>
 
@@ -272,16 +272,16 @@ PHASE 6: ARBITER COMMIT & CONVERGENCE</code></pre>
 
     <h2>Resources & References</h2>
     <ul class="list">
-      <li><a class="link" href="./projects">Yavin Architect Project Entry</a> — The core verification harness repository.</li>
-      <li><a class="link" href="./blog-multi-agent-backend">Building a multi-agent backend from scratch</a> — The runtime guardrails inside Yavin IDE.</li>
-      <li><a class="link" href="https://github.com/salmanwnl44/yavin-architect" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/yavin-architect ↗</a></li>
+      <li><a class="link" href="./projects">Yavin Architect Project Entry</a> â€” The core verification harness repository.</li>
+      <li><a class="link" href="./blog-multi-agent-backend">Building a multi-agent backend from scratch</a> â€” The runtime guardrails inside Yavin IDE.</li>
+      <li><a class="link" href="https://github.com/salmanwnl44/yavin-architect" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/yavin-architect â†—</a></li>
     </ul>
   </article>
 </main>
 
 <footer class="footer">
   <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
-  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">â¤ï¸</span></p>
   <p class="footer-bottom">
     <span><span data-year>2026</span>. All rights reserved</span>
     <span data-clock-24>--:--:-- IST</span>

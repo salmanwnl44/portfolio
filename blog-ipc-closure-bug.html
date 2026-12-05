@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The closure trap hiding in an IPC handler — Salman Ansari</title>
-<meta name="description" content="A day auditing the bridge between Yavin's Python daemon, the Electron main process and the React frontend — and the JavaScript scope bug that silently returned null." />
+<title>The closure trap hiding in an IPC handler â€” Salman Ansari</title>
+<meta name="description" content="A day auditing the bridge between Yavin's Python daemon, the Electron main process and the React frontend â€” and the JavaScript scope bug that silently returned null." />
 <meta name="author" content="Salman Ansari" />
 <meta name="theme-color" content="#0b0d0e" />
 <meta property="og:type" content="article" />
@@ -52,25 +52,25 @@
 <main id="main" class="wrap">
   <article class="article">
     <header class="article-head">
-      <a class="back-link" href="./blog">← all posts</a>
-      <div class="post-meta" style="margin-bottom:10px"><span>Build log</span><span class="sep">·</span><span>Yavin v1.2.0</span></div>
+      <a class="back-link" href="./blog">â† all posts</a>
+      <div class="post-meta" style="margin-bottom:10px"><span>Build log</span><span class="sep">Â·</span><span>Yavin v1.2.0</span></div>
       <h1 class="article-title">The closure trap hiding in an IPC handler</h1>
-      <p class="article-desc">Building an agentic AI IDE from the ground up is no joke. A full day auditing the bridge between the Python daemon, the Electron main process and the React frontend — and the three-line scope bug underneath it all.</p>
+      <p class="article-desc">Building an agentic AI IDE from the ground up is no joke. A full day auditing the bridge between the Python daemon, the Electron main process and the React frontend â€” and the three-line scope bug underneath it all.</p>
       <div class="author">
-        <img src="./assets/portrait.jpg" alt="Salman Ansari" width="36" height="36" />
+        <img src="./assets/portrait-anime.jpg" alt="Salman Ansari" width="36" height="36" />
         <div>
           <div class="author-name">Salman Ansari</div>
-          <div class="author-meta"><time datetime="2026-04-11">11 April 2026</time> · 5 min read</div>
+          <div class="author-meta"><time datetime="2026-04-11">11 April 2026</time> Â· 5 min read</div>
         </div>
       </div>
     </header>
 
     <figure class="figure">
       <img src="./assets/blog/yavin-welcome.jpg" alt="The Yavin start screen: a dark editor window with the Yavin wordmark, the subtitle Cognitive Code Editor, and shortcuts for Open Folder, New File, Quick Open and Ask Yavin AI." width="800" height="411" loading="lazy" />
-      <figcaption>Yavin's start screen — Open Folder, New File, Quick Open, Ask Yavin AI.</figcaption>
+      <figcaption>Yavin's start screen â€” Open Folder, New File, Quick Open, Ask Yavin AI.</figcaption>
     </figure>
 
-    <p>Today was about auditing and bridging the gap between three processes that have to agree with each other: the <span class="mark">Python daemon</span> that runs the agents, the <span class="mark">Electron main process</span> that brokers everything, and the <span class="mark">React frontend</span> the human actually looks at — phases 4, 5 and 6 of the agent system.</p>
+    <p>Today was about auditing and bridging the gap between three processes that have to agree with each other: the <span class="mark">Python daemon</span> that runs the agents, the <span class="mark">Electron main process</span> that brokers everything, and the <span class="mark">React frontend</span> the human actually looks at â€” phases 4, 5 and 6 of the agent system.</p>
 
     <h2>The symptom</h2>
     <p>The frontend wasn't updating provider connectivity statuses. No crash, no error in the console. The UI simply showed nothing, as if no provider existed.</p>
@@ -82,21 +82,21 @@
 
     <h2>The cause: a classic JavaScript closure trap</h2>
     <p>Deep in <span class="mark">main.cjs</span>, the <span class="mark">settings:get-provider-status</span> IPC handler was trying to close over a <span class="mark">lastProviderStatus</span> variable. That variable was declared with <span class="mark">let</span> <em>inside a completely different setup function</em>.</p>
-    <p>Because it wasn't in the enclosing scope, the handler captured <span class="mark-strong">undefined</span> and returned null — forever, silently.</p>
+    <p>Because it wasn't in the enclosing scope, the handler captured <span class="mark-strong">undefined</span> and returned null â€” forever, silently.</p>
 
     <div class="code">
       <div class="code-head">
         <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>main.cjs — the shape of the bug</span>
+        <span>main.cjs â€” the shape of the bug</span>
       </div>
-      <pre><span class="c">// before — each setup function has its own private copy</span>
+      <pre><span class="c">// before â€” each setup function has its own private copy</span>
 <span class="k">function</span> setupDaemonHandlers() {
-  <span class="k">let</span> lastProviderStatus = <span class="k">null</span>;   <span class="c">// written here…</span>
+  <span class="k">let</span> lastProviderStatus = <span class="k">null</span>;   <span class="c">// written hereâ€¦</span>
 }
 
 <span class="k">function</span> setupStorageHandlers() {
   ipcMain.handle(<span class="s">'settings:get-provider-status'</span>, () =&gt; {
-    <span class="k">return</span> lastProviderStatus;      <span class="c">// …never visible here</span>
+    <span class="k">return</span> lastProviderStatus;      <span class="c">// â€¦never visible here</span>
   });
 }</pre>
     </div>
@@ -104,7 +104,7 @@
     <p>The fix was to <span class="mark">hoist lastProviderStatus to the module level</span>, so the daemon handlers and the secure-storage handlers share one state cache. Instant fix.</p>
 
     <div class="alert alert-tip">
-      <span class="ico" aria-hidden="true">✓</span>
+      <span class="ico" aria-hidden="true">âœ“</span>
       <div>When state is read by more than one setup function, it belongs to the module, not to whichever function happened to write it first. A handler registered in one scope cannot see a <span class="mark">let</span> declared in another.</div>
     </div>
 
@@ -119,7 +119,7 @@
 
     <h2>Security, confirmed not assumed</h2>
     <ul class="list">
-      <li><span class="mark-strong">API keys</span> are encrypted through the OS keychain — DPAPI on Windows — not left sitting in app storage.</li>
+      <li><span class="mark-strong">API keys</span> are encrypted through the OS keychain â€” DPAPI on Windows â€” not left sitting in app storage.</li>
       <li><span class="mark-strong">Shell access</span> for the agent is gated behind a strict allowlist, so the agent can run things without being able to run <em>anything</em>.</li>
     </ul>
 
@@ -136,8 +136,8 @@
 
     <h2>Resources</h2>
     <ul class="list">
-      <li><a class="link" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-softwareengineering-artificialintelligence-share-7448775536912531457-OeUX/" target="_blank" rel="noopener">The original post on LinkedIn</a> — 11 April 2026.</li>
-      <li><a class="link" href="./blog-yavin-stack">The stack behind Yavin</a> — how these processes fit together.</li>
+      <li><a class="link" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-softwareengineering-artificialintelligence-share-7448775536912531457-OeUX/" target="_blank" rel="noopener">The original post on LinkedIn</a> â€” 11 April 2026.</li>
+      <li><a class="link" href="./blog-yavin-stack">The stack behind Yavin</a> â€” how these processes fit together.</li>
       <li><a class="link" href="https://github.com/salmanwnl44/Yavin-v1.2.0" target="_blank" rel="noopener">Yavin v1.2.0 on GitHub</a>.</li>
     </ul>
 
@@ -152,15 +152,15 @@
     </div>
 
     <footer class="article-foot">
-      <a class="btn" href="./blog">← All posts</a>
-      <a class="btn" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-softwareengineering-artificialintelligence-share-7448775536912531457-OeUX/" target="_blank" rel="noopener">Original post ↗</a>
+      <a class="btn" href="./blog">â† All posts</a>
+      <a class="btn" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-softwareengineering-artificialintelligence-share-7448775536912531457-OeUX/" target="_blank" rel="noopener">Original post â†—</a>
     </footer>
   </article>
 </main>
 
 <footer class="footer">
   <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
-  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">â¤ï¸</span></p>
   <p class="footer-bottom">
     <span><span data-year>2026</span>. All rights reserved</span>
     <span data-clock-24>--:--:-- IST</span>

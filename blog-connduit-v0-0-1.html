@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Shipping Connduit v0.0.1: Building a Spec-First HTTP Reverse Proxy in Rust — Salman Ansari</title>
+<title>Shipping Connduit v0.0.1: Building a Spec-First HTTP Reverse Proxy in Rust â€” Salman Ansari</title>
 <meta name="description" content="Inside Connduit v0.0.1: a small, configurable HTTP/1.1 reverse proxy in Rust with one-pass TOML validation, segment-boundary routing, streaming forwarding, and six stable JSON error codes." />
 <meta name="author" content="Salman Ansari" />
 <meta name="theme-color" content="#0b0d0e" />
@@ -50,15 +50,15 @@
 <main id="main" class="wrap">
   <article class="article">
     <header class="article-head">
-      <a class="back-link" href="./blog">← all posts</a>
-      <div class="post-meta" style="margin-bottom:10px"><span>Release note</span><span class="sep">·</span><span>Rust · v0.0.1</span></div>
+      <a class="back-link" href="./blog">â† all posts</a>
+      <div class="post-meta" style="margin-bottom:10px"><span>Release note</span><span class="sep">Â·</span><span>Rust Â· v0.0.1</span></div>
       <h1 class="article-title">Shipping Connduit v0.0.1: Building a Spec-First HTTP Reverse Proxy in Rust</h1>
-      <p class="article-desc">I just finished <strong>Connduit v0.0.1</strong> — a small, configurable HTTP/1.1 reverse proxy and API gateway written in Rust. Instead of bolting on features until something breaks, v0.0.1 locks down a narrow, spec-first vertical slice: strict startup validation, deterministic routing, transparent streaming, and explicit failure modes.</p>
+      <p class="article-desc">I just finished <strong>Connduit v0.0.1</strong> â€” a small, configurable HTTP/1.1 reverse proxy and API gateway written in Rust. Instead of bolting on features until something breaks, v0.0.1 locks down a narrow, spec-first vertical slice: strict startup validation, deterministic routing, transparent streaming, and explicit failure modes.</p>
       <div class="author">
-        <img src="./assets/portrait.jpg" alt="Salman Ansari" width="36" height="36" />
+        <img src="./assets/portrait-anime.jpg" alt="Salman Ansari" width="36" height="36" />
         <div>
           <div class="author-name">Salman Ansari</div>
-          <div class="author-meta"><time datetime="2026-11-29">29 November 2026</time> · 8 min read</div>
+          <div class="author-meta"><time datetime="2026-11-29">29 November 2026</time> Â· 8 min read</div>
         </div>
       </div>
     </header>
@@ -71,22 +71,22 @@
       <div style="font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary); overflow-x: auto; padding: 12px 0;">
         <pre style="margin: 0; color: #f97316;">
 Client (HTTP/1.1)
-  │
-  ▼
-[ Axum Listener ] ──(origin-form check)──▶ 400 bad_request
-  │
-  ▼
+  â”‚
+  â–¼
+[ Axum Listener ] â”€â”€(origin-form check)â”€â”€â–¶ 400 bad_request
+  â”‚
+  â–¼
 [ routing::RouteTable ] (pure, longest segment-boundary prefix)
-  ├── no match ──────────────────────────▶ 404 route_not_found
-  ├── method not in allowlist ───────────▶ 405 method_not_allowed + Allow
-  │
-  ▼
+  â”œâ”€â”€ no match â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ 404 route_not_found
+  â”œâ”€â”€ method not in allowlist â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ 405 method_not_allowed + Allow
+  â”‚
+  â–¼
 [ forwarding::Upstream ] (one shared reqwest::Client, redirects = none)
-  ├── strip hop-by-hop + Connection-nominated headers, append Via
-  ├── prepend origin-only URL (preserves raw path &amp; query byte-for-byte)
-  ├── 10s response-header deadline ──────▶ 504 upstream_timeout / 502 upstream_error
-  │
-  ▼
+  â”œâ”€â”€ strip hop-by-hop + Connection-nominated headers, append Via
+  â”œâ”€â”€ prepend origin-only URL (preserves raw path &amp; query byte-for-byte)
+  â”œâ”€â”€ 10s response-header deadline â”€â”€â”€â”€â”€â”€â–¶ 504 upstream_timeout / 502 upstream_error
+  â”‚
+  â–¼
 Stream response body back to client + 1 redacted tracing event</pre>
       </div>
     </div>
@@ -132,7 +132,7 @@ Stream response body back to client + 1 redacted tracing event</pre>
   routes[0].methods: invalid HTTP method "GE T"</code></pre>
     </div>
 
-    <p>Only after every rule passes does startup freeze the result into <code>ValidatedConfig</code> with typed <code>SocketAddr</code>, origin-only <code>Url</code> (no path, query, credentials, or fragment), and <code>Method</code> values — before the TCP listener ever binds.</p>
+    <p>Only after every rule passes does startup freeze the result into <code>ValidatedConfig</code> with typed <code>SocketAddr</code>, origin-only <code>Url</code> (no path, query, credentials, or fragment), and <code>Method</code> values â€” before the TCP listener ever binds.</p>
 
     <hr class="hero-rule" />
 
@@ -144,7 +144,7 @@ Stream response body back to client + 1 redacted tracing event</pre>
     <div class="code">
       <div class="code-head">
         <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>src/routing.rs — matches_prefix</span>
+        <span>src/routing.rs â€” matches_prefix</span>
       </div>
       <pre><code>pub fn matches_prefix(prefix: &amp;str, path: &amp;str) -&gt; bool {
     if !path.starts_with('/') {
@@ -163,7 +163,7 @@ Stream response body back to client + 1 redacted tracing event</pre>
 }</code></pre>
     </div>
 
-    <p>That final check ensures <code>/api/users</code> matches <code>/api/users</code> and <code>/api/users/42</code>, but never <code>/api/users-old</code>. Once the longest prefix matches, the route's explicit method allowlist is checked. Neither <code>HEAD</code> nor <code>OPTIONS</code> is implied by <code>GET</code>. If the path matches but the method is disallowed, Connduit returns <code>405 Method Not Allowed</code> with an exact <code>Allow</code> header — never falling back to a shorter prefix.</p>
+    <p>That final check ensures <code>/api/users</code> matches <code>/api/users</code> and <code>/api/users/42</code>, but never <code>/api/users-old</code>. Once the longest prefix matches, the route's explicit method allowlist is checked. Neither <code>HEAD</code> nor <code>OPTIONS</code> is implied by <code>GET</code>. If the path matches but the method is disallowed, Connduit returns <code>405 Method Not Allowed</code> with an exact <code>Allow</code> header â€” never falling back to a shorter prefix.</p>
 
     <hr class="hero-rule" />
 
@@ -171,7 +171,7 @@ Stream response body back to client + 1 redacted tracing event</pre>
     <p>Forwarding is where proxies quietly introduce security bugs or truncate valid streams. In <code>src/forwarding.rs</code>, three invariants protect the hot path:</p>
 
     <ul class="list">
-      <li><span class="mark-strong">No <code>Url::join</code> path rewriting:</span> <code>Url::join</code> resolves relative dot segments (turning <code>/a/../b</code> into <code>/b</code>). Instead, <code>build_upstream_uri</code> rejects any target that isn't origin-form (including <code>//host/path</code> authority-form), prepends the configured origin's scheme and authority as text, and parses the result as an <code>http::Uri</code> — preserving the raw path and query byte for byte.</li>
+      <li><span class="mark-strong">No <code>Url::join</code> path rewriting:</span> <code>Url::join</code> resolves relative dot segments (turning <code>/a/../b</code> into <code>/b</code>). Instead, <code>build_upstream_uri</code> rejects any target that isn't origin-form (including <code>//host/path</code> authority-form), prepends the configured origin's scheme and authority as text, and parses the result as an <code>http::Uri</code> â€” preserving the raw path and query byte for byte.</li>
       <li><span class="mark-strong">Hop-by-hop hygiene &amp; redirects disabled:</span> One shared <code>reqwest::Client</code> is built with <code>Policy::none()</code> so a <code>3xx</code> from an upstream is returned to the client rather than followed by the proxy. Standard hop-by-hop headers plus any headers nominated in <code>Connection</code> are stripped in both directions, and <code>Via</code> is appended.</li>
       <li><span class="mark-strong">Deadline on headers, not the body:</span> Applying a total request timeout in <code>reqwest</code> would kill a healthy, long-lived stream. Instead, <code>Upstream::execute</code> wraps only <code>self.client.execute(request)</code> in a 10-second <code>tokio::time::timeout</code>. Once response headers arrive, the body streams freely in both directions.</li>
     </ul>
@@ -182,24 +182,24 @@ Stream response body back to client + 1 redacted tracing event</pre>
     <p>Every gateway-generated failure maps cleanly to one of six <code>GatewayError</code> variants in <code>src/error.rs</code>, returning <code>{"error":{"code":"...","message":"..."}}</code> with zero internal details (no upstream IP, no file path, no error chain):</p>
 
     <ul class="list">
-      <li><code>400 bad_request</code> — request target was not origin-form</li>
-      <li><code>404 route_not_found</code> — no configured route matches the path</li>
-      <li><code>405 method_not_allowed</code> — path matched, method did not</li>
-      <li><code>500 internal_error</code> — unexpected failure inside the gateway</li>
-      <li><code>502 upstream_error</code> — upstream failed before sending headers</li>
-      <li><code>504 upstream_timeout</code> — upstream missed the 10-second header deadline</li>
+      <li><code>400 bad_request</code> â€” request target was not origin-form</li>
+      <li><code>404 route_not_found</code> â€” no configured route matches the path</li>
+      <li><code>405 method_not_allowed</code> â€” path matched, method did not</li>
+      <li><code>500 internal_error</code> â€” unexpected failure inside the gateway</li>
+      <li><code>502 upstream_error</code> â€” upstream failed before sending headers</li>
+      <li><code>504 upstream_timeout</code> â€” upstream missed the 10-second header deadline</li>
     </ul>
 
-    <p>Alongside the response, Connduit emits one structured <code>tracing</code> event per request containing the route, method, status, duration, and outcome — with credentials, cookies, and query strings kept out of the log fields.</p>
+    <p>Alongside the response, Connduit emits one structured <code>tracing</code> event per request containing the route, method, status, duration, and outcome â€” with credentials, cookies, and query strings kept out of the log fields.</p>
 
     <div class="alert alert-tip">
-      <span class="ico" aria-hidden="true">✓</span>
-      <div><strong>What's next:</strong> Read the companion post on how 41 closed issues and 36 merged PRs got this release across the line: <a class="link" href="./blog-connduit-engineering-record">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1 →</a></div>
+      <span class="ico" aria-hidden="true">âœ“</span>
+      <div><strong>What's next:</strong> Read the companion post on how 41 closed issues and 36 merged PRs got this release across the line: <a class="link" href="./blog-connduit-engineering-record">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1 â†’</a></div>
     </div>
 
     <h2>Resources &amp; References</h2>
     <ul class="list">
-      <li><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/connduit ↗</a></li>
+      <li><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/connduit â†—</a></li>
       <li><a class="link" href="./blog-connduit-engineering-record">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1</a></li>
       <li><a class="link" href="./projects">Projects Page</a></li>
     </ul>
@@ -208,7 +208,7 @@ Stream response body back to client + 1 redacted tracing event</pre>
 
 <footer class="footer">
   <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
-  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">â¤ï¸</span></p>
   <p class="footer-bottom">
     <span><span data-year>2026</span>. All rights reserved</span>
     <span data-clock-24>--:--:-- IST</span>

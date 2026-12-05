@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Multi-provider agents, MCP, and showing the model think — Salman Ansari</title>
+<title>Multi-provider agents, MCP, and showing the model think â€” Salman Ansari</title>
 <meta name="description" content="A batch of AI infrastructure work on Yavin: Groq and Ollama running as full agents, a complete MCP client and registry, a stream-safe thinking-block parser, and one file for every system prompt." />
 <meta name="author" content="Salman Ansari" />
 <meta name="theme-color" content="#0b0d0e" />
@@ -52,35 +52,35 @@
 <main id="main" class="wrap">
   <article class="article">
     <header class="article-head">
-      <a class="back-link" href="./blog">← all posts</a>
-      <div class="post-meta" style="margin-bottom:10px"><span>Build log</span><span class="sep">·</span><span>AI infrastructure</span></div>
+      <a class="back-link" href="./blog">â† all posts</a>
+      <div class="post-meta" style="margin-bottom:10px"><span>Build log</span><span class="sep">Â·</span><span>AI infrastructure</span></div>
       <h1 class="article-title">Multi-provider agents, MCP, and showing the model think</h1>
       <p class="article-desc">A big batch of AI infrastructure landed on Yavin today: cloud and local models running as full agents, a complete MCP client and registry, a stream-safe reasoning parser, and one file to hold every system prompt.</p>
       <div class="author">
-        <img src="./assets/portrait.jpg" alt="Salman Ansari" width="36" height="36" />
+        <img src="./assets/portrait-anime.jpg" alt="Salman Ansari" width="36" height="36" />
         <div>
           <div class="author-name">Salman Ansari</div>
-          <div class="author-meta"><time datetime="2026-04-12">12 April 2026</time> · 6 min read</div>
+          <div class="author-meta"><time datetime="2026-04-12">12 April 2026</time> Â· 6 min read</div>
         </div>
       </div>
     </header>
 
     <figure class="figure">
       <img src="./assets/blog/yavin-agent-steps.jpg" alt="Yavin with the agent panel open on Llama 3.1 8B: the user asks for a Fibonacci function without recursion, the agent explains the pending write, and a step counter shows list_directory, read_file and write_file tool calls with timings." width="800" height="507" loading="lazy" />
-      <figcaption>Llama 3.1 8B on Groq running as a full agent — tool calls, timings, and a write held pending approval.</figcaption>
+      <figcaption>Llama 3.1 8B on Groq running as a full agent â€” tool calls, timings, and a write held pending approval.</figcaption>
     </figure>
 
     <p>Yavin is an AI coding assistant that runs directly in your workspace. Today was less about visible features and more about the plumbing that makes agents work with whatever model you point them at.</p>
 
     <h2>Multi-provider agent support</h2>
-    <p>Two very different providers now work as <span class="mark-strong">full agents</span> — reading files, running commands and writing code autonomously, not just answering questions:</p>
+    <p>Two very different providers now work as <span class="mark-strong">full agents</span> â€” reading files, running commands and writing code autonomously, not just answering questions:</p>
     <ul class="list">
       <li><span class="mark">Groq</span>, running Llama 3.1 8B.</li>
       <li><span class="mark">Ollama</span>, running Gemma4 locally.</li>
     </ul>
     <p>Getting there meant killing two bugs that only appear once a model is doing real agentic work:</p>
     <ul class="list">
-      <li>A <span class="mark">parallel tool-call bug</span> causing 400 errors from Groq's API — the kind of failure you never see in single-turn chat, because nothing calls two tools at once.</li>
+      <li>A <span class="mark">parallel tool-call bug</span> causing 400 errors from Groq's API â€” the kind of failure you never see in single-turn chat, because nothing calls two tools at once.</li>
       <li>A <span class="mark">context exhaustion issue</span> that silently killed Ollama mid-task. Silently is the operative word: the agent just stopped, with no error to explain why.</li>
     </ul>
 
@@ -90,7 +90,7 @@
     </div>
 
     <h2>MCP integration</h2>
-    <p>I built a full <span class="mark-strong">Model Context Protocol</span> client and registry, so agents can call any MCP server as a tool. That covers the whole pipeline — model → MCP server → result → next tool call — and the parts that make it survivable:</p>
+    <p>I built a full <span class="mark-strong">Model Context Protocol</span> client and registry, so agents can call any MCP server as a tool. That covers the whole pipeline â€” model â†’ MCP server â†’ result â†’ next tool call â€” and the parts that make it survivable:</p>
     <ul class="list">
       <li><span class="mark">Tool namespacing</span>, so two servers exposing a <span class="mark">search</span> tool don't collide.</li>
       <li><span class="mark">Async subprocess management</span> for server lifecycles.</li>
@@ -99,16 +99,16 @@
     <p>The payoff: Yavin's capabilities stop being a fixed list I maintain. Anything with an MCP server becomes a tool the agents can use.</p>
 
     <h2>Showing the model think</h2>
-    <p>Local models like Gemma4 emit <span class="mark">&lt;think&gt;…&lt;/think&gt;</span> reasoning before they answer. Dumped raw into a chat window, that's noise; thrown away entirely, you lose the most interesting part.</p>
-    <p>So I wrote a <span class="mark-strong">stream-safe parser</span> that splits thinking from response in real time and renders it as a collapsible "Reasoning" block — open while the model is thinking, auto-collapsing the moment the answer arrives.</p>
+    <p>Local models like Gemma4 emit <span class="mark">&lt;think&gt;â€¦&lt;/think&gt;</span> reasoning before they answer. Dumped raw into a chat window, that's noise; thrown away entirely, you lose the most interesting part.</p>
+    <p>So I wrote a <span class="mark-strong">stream-safe parser</span> that splits thinking from response in real time and renders it as a collapsible "Reasoning" block â€” open while the model is thinking, auto-collapsing the moment the answer arrives.</p>
 
     <div class="alert alert-tip">
-      <span class="ico" aria-hidden="true">✓</span>
-      <div>Stream-safe is the hard requirement. The tag can split across chunk boundaries — <span class="mark">&lt;thi</span> arrives in one frame and <span class="mark">nk&gt;</span> in the next — so the parser has to hold partial state rather than matching on each chunk.</div>
+      <span class="ico" aria-hidden="true">âœ“</span>
+      <div>Stream-safe is the hard requirement. The tag can split across chunk boundaries â€” <span class="mark">&lt;thi</span> arrives in one frame and <span class="mark">nk&gt;</span> in the next â€” so the parser has to hold partial state rather than matching on each chunk.</div>
     </div>
 
     <h2>One home for every prompt</h2>
-    <p>I pulled every LLM system prompt into a <span class="mark-strong">single file</span>, with comments explaining what each one does and — just as importantly — what not to change.</p>
+    <p>I pulled every LLM system prompt into a <span class="mark-strong">single file</span>, with comments explaining what each one does and â€” just as importantly â€” what not to change.</p>
     <p>Before that, prompts lived scattered across provider files, which meant a tweak for one provider quietly diverged the behaviour of another. One source of truth, no more hunting.</p>
 
     <figure class="figure">
@@ -120,10 +120,10 @@
 
     <h2>Resources</h2>
     <ul class="list">
-      <li><a class="link" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-ai-llm-share-7449147081790857216-pFQI/" target="_blank" rel="noopener">The original post on LinkedIn</a> — 12 April 2026.</li>
-      <li><a class="link" href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a> — the spec behind the tool layer.</li>
-      <li><a class="link" href="./blog-multi-agent-backend">A multi-agent backend</a> — where these tools get locks, hooks and guardrails.</li>
-      <li><a class="link" href="./blog-ipc-closure-bug">The closure trap hiding in an IPC handler</a> — the day before.</li>
+      <li><a class="link" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-ai-llm-share-7449147081790857216-pFQI/" target="_blank" rel="noopener">The original post on LinkedIn</a> â€” 12 April 2026.</li>
+      <li><a class="link" href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a> â€” the spec behind the tool layer.</li>
+      <li><a class="link" href="./blog-multi-agent-backend">A multi-agent backend</a> â€” where these tools get locks, hooks and guardrails.</li>
+      <li><a class="link" href="./blog-ipc-closure-bug">The closure trap hiding in an IPC handler</a> â€” the day before.</li>
     </ul>
 
     <div class="tag-row">
@@ -136,15 +136,15 @@
     </div>
 
     <footer class="article-foot">
-      <a class="btn" href="./blog">← All posts</a>
-      <a class="btn" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-ai-llm-share-7449147081790857216-pFQI/" target="_blank" rel="noopener">Original post ↗</a>
+      <a class="btn" href="./blog">â† All posts</a>
+      <a class="btn" href="https://www.linkedin.com/posts/salmanwnl_buildinpublic-ai-llm-share-7449147081790857216-pFQI/" target="_blank" rel="noopener">Original post â†—</a>
     </footer>
   </article>
 </main>
 
 <footer class="footer">
   <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
-  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">â¤ï¸</span></p>
   <p class="footer-bottom">
     <span><span data-year>2026</span>. All rights reserved</span>
     <span data-clock-24>--:--:-- IST</span>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Shipping Connduit v0.1.0: The Proxy Loop Took a Weekend, the Release Took Three Weeks — Salman Ansari</title>
+<title>Shipping Connduit v0.1.0: The Proxy Loop Took a Weekend, the Release Took Three Weeks â€” Salman Ansari</title>
 <meta name="description" content="How Connduit v0.1.0 shipped across GitHub Releases, npm (@connduit/connduit), and crates.io with 297 tests, CycloneDX SBOMs, build provenance, and six real release pipeline failures along the way." />
 <meta name="author" content="Salman Ansari" />
 <meta name="theme-color" content="#0b0d0e" />
@@ -50,15 +50,15 @@
 <main id="main" class="wrap">
   <article class="article">
     <header class="article-head">
-      <a class="back-link" href="./blog">← all posts</a>
-      <div class="post-meta" style="margin-bottom:10px"><span>Deep dive</span><span class="sep">·</span><span>Rust · v0.1.0</span></div>
+      <a class="back-link" href="./blog">â† all posts</a>
+      <div class="post-meta" style="margin-bottom:10px"><span>Deep dive</span><span class="sep">Â·</span><span>Rust Â· v0.1.0</span></div>
       <h1 class="article-title">Shipping Connduit v0.1.0: The Proxy Loop Took a Weekend, the Release Took Three Weeks</h1>
-      <p class="article-desc">Connduit v0.1.0 is live across GitHub Releases, crates.io (<code>connduit 0.1.0</code>), and npm (<code>@connduit/connduit</code>). The hard part was never forwarding HTTP/1.1 — it was enforcing a strict engineering contract, generating attested supply-chain artefacts, and surviving six real release pipeline failures.</p>
+      <p class="article-desc">Connduit v0.1.0 is live across GitHub Releases, crates.io (<code>connduit 0.1.0</code>), and npm (<code>@connduit/connduit</code>). The hard part was never forwarding HTTP/1.1 â€” it was enforcing a strict engineering contract, generating attested supply-chain artefacts, and surviving six real release pipeline failures.</p>
       <div class="author">
-        <img src="./assets/portrait.jpg" alt="Salman Ansari" width="36" height="36" />
+        <img src="./assets/portrait-anime.jpg" alt="Salman Ansari" width="36" height="36" />
         <div>
           <div class="author-name">Salman Ansari</div>
-          <div class="author-meta"><time datetime="2026-12-05">5 December 2026</time> · 11 min read</div>
+          <div class="author-meta"><time datetime="2026-12-05">5 December 2026</time> Â· 11 min read</div>
         </div>
       </div>
     </header>
@@ -76,7 +76,7 @@ CycloneDX 1.6 SBOM   131 components         distroless container 1 tag (v0.1.0)<
       </div>
     </div>
 
-    <p><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">Connduit</a> is a small, configurable HTTP reverse proxy written in Rust. It does one job — accept HTTP/1.1, pick an upstream from a TOML route table, forward the request with RFC 9110/9112 semantics, and stream the response back — and refuses to grow features it has not specified.</p>
+    <p><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">Connduit</a> is a small, configurable HTTP reverse proxy written in Rust. It does one job â€” accept HTTP/1.1, pick an upstream from a TOML route table, forward the request with RFC 9110/9112 semantics, and stream the response back â€” and refuses to grow features it has not specified.</p>
 
     <p>Tagged <code>v0.1.0</code> on 2 December 2026 (commit <code>9dc50b7</code>), it is a case study in shipping a small piece of infrastructure <em>properly</em>: the proxy loop took a weekend, while the release pipeline, supply-chain guarantees, and refusal to fake completeness took three weeks.</p>
 
@@ -106,10 +106,10 @@ CycloneDX 1.6 SBOM   131 components         distroless container 1 tag (v0.1.0)<
     <ul class="list">
       <li><span class="mark-strong">Normalization happens once:</span> The path is resolved before routing and the same value is forwarded. Two normalizations is how path-confusion bugs sneak in.</li>
       <li><span class="mark-strong">Exact beats prefix:</span> An exact <code>/api/users</code> route wins over a broader <code>/api</code> prefix, so a specific route cannot be shadowed by a broader one added later.</li>
-      <li><span class="mark-strong">Headers are rebuilt, not passed through:</span> Hop-by-hop and <code>Connection</code>-nominated headers are dropped, <code>Host</code> is rewritten unless <code>preserve_host = true</code>, and <code>X-Forwarded-*</code> is regenerated — client-supplied forwarding metadata is discarded unless the peer is a trusted proxy.</li>
+      <li><span class="mark-strong">Headers are rebuilt, not passed through:</span> Hop-by-hop and <code>Connection</code>-nominated headers are dropped, <code>Host</code> is rewritten unless <code>preserve_host = true</code>, and <code>X-Forwarded-*</code> is regenerated â€” client-supplied forwarding metadata is discarded unless the peer is a trusted proxy.</li>
     </ul>
 
-    <p>Every gateway-generated error maps to one of nine stable codes (<code>400 bad_request</code>, <code>404 route_not_found</code>, <code>405 method_not_allowed</code>, <code>413 payload_too_large</code>, <code>500 internal_error</code>, <code>501 not_implemented</code>, <code>502 upstream_error</code>, <code>503 capacity_exceeded</code>, <code>504 upstream_timeout</code>) with a consistent <code>{"error":{"code":"...","message":"..."}}</code> body. Malformed HTTP rejected by Hyper before reaching the handler is not guaranteed a JSON body — an honest limitation stated plainly rather than hidden.</p>
+    <p>Every gateway-generated error maps to one of nine stable codes (<code>400 bad_request</code>, <code>404 route_not_found</code>, <code>405 method_not_allowed</code>, <code>413 payload_too_large</code>, <code>500 internal_error</code>, <code>501 not_implemented</code>, <code>502 upstream_error</code>, <code>503 capacity_exceeded</code>, <code>504 upstream_timeout</code>) with a consistent <code>{"error":{"code":"...","message":"..."}}</code> body. Malformed HTTP rejected by Hyper before reaching the handler is not guaranteed a JSON body â€” an honest limitation stated plainly rather than hidden.</p>
 
     <p>Startup configuration follows the same philosophy. Reporting every problem at once turns a ten-round-trip debugging session into a single fix, and <code>connduit validate --config &lt;path&gt;</code> runs the exact same loader without binding a socket so configs are testable in CI:</p>
 
@@ -124,12 +124,12 @@ CycloneDX 1.6 SBOM   131 components         distroless container 1 tag (v0.1.0)<
   routes[0].methods: invalid HTTP method "GE T" (line 22)</code></pre>
     </div>
 
-    <p>Similarly, the admin listener has no authentication — not as an oversight, but as a loopback-only default with an explicit <code>allow_remote = true</code> escape hatch that documents its own risk. And there is no Prometheus endpoint (ADR-0007): <code>/stats</code> exposes bounded counters only, because shipping a half-considered metrics endpoint with unbounded cardinality is worse than shipping none.</p>
+    <p>Similarly, the admin listener has no authentication â€” not as an oversight, but as a loopback-only default with an explicit <code>allow_remote = true</code> escape hatch that documents its own risk. And there is no Prometheus endpoint (ADR-0007): <code>/stats</code> exposes bounded counters only, because shipping a half-considered metrics endpoint with unbounded cardinality is worse than shipping none.</p>
 
     <hr class="hero-rule" />
 
     <h2>3. The Release Pipeline: SBOMs, Provenance, and Honest Platforms</h2>
-    <p>Pushing a <code>v*</code> tag triggers a release workflow that refuses to build unless the tag matches <code>Cargo.toml</code> <strong>and</strong> all five npm manifests. From there, it builds four release targets — Linux x64 glibc, Linux ARM64 glibc, Linux x64 musl, and macOS ARM64 — and publishes across three channels:</p>
+    <p>Pushing a <code>v*</code> tag triggers a release workflow that refuses to build unless the tag matches <code>Cargo.toml</code> <strong>and</strong> all five npm manifests. From there, it builds four release targets â€” Linux x64 glibc, Linux ARM64 glibc, Linux x64 musl, and macOS ARM64 â€” and publishes across three channels:</p>
 
     <ul class="list">
       <li><span class="mark-strong">GitHub Release:</span> 4 target archives, <code>SHA256SUMS</code>, and a deterministic CycloneDX 1.6 JSON SBOM (131 components, ~167 KiB, generated from <code>Cargo.lock</code> via <code>cargo cyclonedx --target all</code> and pinned with <code>SOURCE_DATE_EPOCH</code>), all attested with build provenance via <code>actions/attest-build-provenance</code>.</li>
@@ -152,13 +152,13 @@ gh attestation verify connduit-v0.1.0-x86_64-unknown-linux-gnu.tar.gz \
     <hr class="hero-rule" />
 
     <h2>4. Six Things That Broke the Release Pipeline</h2>
-    <p>A multi-channel release is a sequence of independent publishes, not an atomic transaction. Before <code>v0.1.0</code> settled, six real failures hit the pipeline — each now documented and guarded against:</p>
+    <p>A multi-channel release is a sequence of independent publishes, not an atomic transaction. Before <code>v0.1.0</code> settled, six real failures hit the pipeline â€” each now documented and guarded against:</p>
 
     <h3>1. <code>npm publish npm/connduit</code> tried to clone a GitHub repo</h3>
     <p>npm parses a bare <code>owner/name</code> argument as <code>github:owner/name</code>, so the launcher job ran <code>git ls-remote ssh://git@github.com/npm/connduit.git</code> and failed with <code>Permission denied (publickey)</code>. <strong>Fix:</strong> <code>npm publish ./npm/connduit</code>. A leading <code>./</code> is not cosmetic.</p>
 
     <h3>2. npm rejected the unscoped <code>connduit</code> name</h3>
-    <p><code>PUT /connduit</code> returned <code>403 Forbidden</code> even though <code>@connduit/*</code> published fine — <code>conduit</code> already exists on npm, and <code>connduit</code> triggered typosquat protection. <strong>Fix:</strong> the package is <code>@connduit/connduit</code>, while the installed CLI binary remains <code>connduit</code>.</p>
+    <p><code>PUT /connduit</code> returned <code>403 Forbidden</code> even though <code>@connduit/*</code> published fine â€” <code>conduit</code> already exists on npm, and <code>connduit</code> triggered typosquat protection. <strong>Fix:</strong> the package is <code>@connduit/connduit</code>, while the installed CLI binary remains <code>connduit</code>.</p>
 
     <h3>3. A Git tag cannot be patched</h3>
     <p>The first crates.io publish failed with <code>package.publish must be set to true or a non-empty list</code> because <code>refs/tags/v0.1.0</code> predated the crates.io metadata. <strong>Fix:</strong> added recovery <code>workflow_dispatch</code> workflows and documented publishing from <code>main</code> when only manifest metadata differs.</p>
@@ -172,26 +172,26 @@ gh attestation verify connduit-v0.1.0-x86_64-unknown-linux-gnu.tar.gz \
       </div>
       <pre><code>error[yanked]: detected yanked crate (try `cargo update -p pin-project-lite`)</code></pre>
     </div>
-    <p>crates.io yanked <code>pin-project-lite</code> 0.2.15–0.2.18 while <code>Cargo.lock</code> pinned 0.2.18. Updating to <code>0.2.19</code> fixed it — proving that supply-chain checks are time-dependent, not commit-dependent.</p>
+    <p>crates.io yanked <code>pin-project-lite</code> 0.2.15â€“0.2.18 while <code>Cargo.lock</code> pinned 0.2.18. Updating to <code>0.2.19</code> fixed it â€” proving that supply-chain checks are time-dependent, not commit-dependent.</p>
 
     <h3>5. crates.io requires a verified email</h3>
     <p>The first upload reached the registry and was rejected with <code>status 400: A verified email address is required to publish crates to crates.io</code>. Account prerequisites only surface at publish time unless checked beforehand.</p>
 
     <h3>6. GitHub Actions went down for two hours</h3>
-    <p>The API stayed up while Actions stopped creating workflow runs, so branch protection refused to merge without checks. After recovery, GitHub didn't replay missed events — a close/reopen was needed to re-trigger CI. Bypassing branch protection would have been indistinguishable from merging without CI just because CI was inconvenient.</p>
+    <p>The API stayed up while Actions stopped creating workflow runs, so branch protection refused to merge without checks. After recovery, GitHub didn't replay missed events â€” a close/reopen was needed to re-trigger CI. Bypassing branch protection would have been indistinguishable from merging without CI just because CI was inconvenient.</p>
 
     <div class="alert alert-tip">
-      <span class="ico" aria-hidden="true">✓</span>
+      <span class="ico" aria-hidden="true">âœ“</span>
       <div><strong>Takeaway:</strong> Writing down what a system refuses to do, verifying every PR with 297 tests and 15 checks, and attesting every release artefact turns a small Rust proxy into infrastructure you can actually trust.</div>
     </div>
 
     <h2>Links &amp; References</h2>
     <ul class="list">
-      <li><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/connduit ↗</a></li>
-      <li><a class="link" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank" rel="noopener">GitHub Release v0.1.0 ↗</a></li>
-      <li><a class="link" href="https://crates.io/crates/connduit" target="_blank" rel="noopener">crates.io: connduit 0.1.0 ↗</a></li>
-      <li><a class="link" href="https://docs.rs/connduit" target="_blank" rel="noopener">API Docs: docs.rs/connduit ↗</a></li>
-      <li><a class="link" href="https://www.npmjs.com/package/@connduit/connduit" target="_blank" rel="noopener">npm: @connduit/connduit ↗</a></li>
+      <li><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/connduit â†—</a></li>
+      <li><a class="link" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank" rel="noopener">GitHub Release v0.1.0 â†—</a></li>
+      <li><a class="link" href="https://crates.io/crates/connduit" target="_blank" rel="noopener">crates.io: connduit 0.1.0 â†—</a></li>
+      <li><a class="link" href="https://docs.rs/connduit" target="_blank" rel="noopener">API Docs: docs.rs/connduit â†—</a></li>
+      <li><a class="link" href="https://www.npmjs.com/package/@connduit/connduit" target="_blank" rel="noopener">npm: @connduit/connduit â†—</a></li>
       <li><a class="link" href="./blog-connduit-v0-0-1">Earlier post: Shipping Connduit v0.0.1</a></li>
     </ul>
   </article>
@@ -199,7 +199,7 @@ gh attestation verify connduit-v0.1.0-x86_64-unknown-linux-gnu.tar.gz \
 
 <footer class="footer">
   <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
-  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">â¤ï¸</span></p>
   <p class="footer-bottom">
     <span><span data-year>2026</span>. All rights reserved</span>
     <span data-clock-24>--:--:-- IST</span>
