@@ -57,44 +57,56 @@
             <div class="banner">
               <img src="https://opengraph.githubassets.com/1/salmanwnl44/connduit" alt="Connduit repository preview"
                 loading="lazy" />
-              <span class="banner-badge">v0.0.1 shipped</span>
-              <span class="banner-badge right">ACTIVE · RUST</span>
+              <span class="banner-badge">v0.1.0 released</span>
+              <span class="banner-badge right">297 TESTS · RUST</span>
             </div>
             <div class="project-body">
               <div class="project-head">
                 <h3 class="project-name">Connduit</h3>
                 <div class="project-actions">
-                  <a class="btn" href="./blog-connduit-v0-0-1">Build notes</a>
+                  <a class="btn" href="./blog-connduit-v0-1-0">Build notes</a>
+                  <a class="btn" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank"
+                    rel="noopener">Release</a>
+                  <a class="btn" href="https://crates.io/crates/connduit" target="_blank"
+                    rel="noopener">crates.io</a>
+                  <a class="btn" href="https://www.npmjs.com/package/@connduit/connduit" target="_blank"
+                    rel="noopener">npm</a>
                   <a class="btn" href="https://github.com/salmanwnl44/connduit" target="_blank"
                     rel="noopener">GitHub</a>
                 </div>
               </div>
               <p class="project-desc">A small, spec-first HTTP/1.1 reverse proxy and API gateway written in Rust.
-                Designed around strict startup validation, deterministic routing, transparent bidirectional streaming, and
-                explicit failure modes — built across 7 milestones (M00–M06), 41 closed issues, and 36 merged PRs to ship
-                v0.0.1.</p>
+                Accepts HTTP/1.1, routes from a TOML table with RFC 9110/9112 semantics, and streams responses back —
+                now shipped as <strong>v0.1.0</strong> across GitHub Releases, <code>crates.io</code>
+                (<code>connduit 0.1.0</code>), and <code>npm</code> (<code>@connduit/connduit</code>), backed by 297
+                passing tests, 4 fuzz targets, and 12 ADRs.</p>
               <ul class="project-points">
-                <li><strong>Strict TOML configuration:</strong> Validates all 14 semantic rules in one pass at startup
-                  (version, socket address, origin-only upstreams, duplicate routes) with field-level diagnostics and no
-                  implicit defaults or silent fallbacks.</li>
-                <li><strong>Deterministic segment-boundary routing:</strong> Longest-prefix matching on raw encoded paths
-                  at <code>/</code> boundaries, with explicit per-route method allowlists returning <code>405</code> and
-                  an exact <code>Allow</code> header.</li>
-                <li><strong>Streaming &amp; protocol-correct forwarding:</strong> One shared <code>reqwest</code> client
-                  with redirects disabled, origin-only URI construction that preserves raw paths byte-for-byte,
-                  hop-by-hop &amp; <code>Connection</code>-nominated header stripping, <code>Via</code> appending, and a
-                  10-second response-header deadline separate from body streaming.</li>
-                <li><strong>Stable errors &amp; observability:</strong> Six fixed JSON error codes
-                  (<code>bad_request</code>, <code>route_not_found</code>, <code>method_not_allowed</code>,
-                  <code>internal_error</code>, <code>upstream_error</code>, <code>upstream_timeout</code>) plus one
-                  structured <code>tracing</code> event per request with credentials and query strings redacted.</li>
+                <li><strong>One-pass configuration &amp; CLI (<code>version = 2</code>):</strong> Validates every rule
+                  at startup with field paths and line numbers, plus <code>connduit validate --config &lt;path&gt;</code>
+                  for CI checks without binding a socket.</li>
+                <li><strong>Single-pass path normalization &amp; routing:</strong> Resolves dot segments, preserves
+                  repeated slashes, and refuses <code>%2F</code>, <code>%5C</code>, NUL, and bad percent escapes with
+                  <code>400</code>; exact routes beat longest segment-boundary prefixes, with optional
+                  <code>strip_prefix</code> and explicit method allowlists (<code>405</code> + <code>Allow</code>).</li>
+                <li><strong>Deadlines, capacity &amp; streaming safety:</strong> Five independent timeouts (client
+                  headers, upstream connect, upstream TTFB, read idle, write idle), global and per-upstream in-flight
+                  limits (<code>503</code> + <code>Retry-After</code>), body caps enforced pre-forward and mid-stream
+                  (<code>413</code>), and one stale-connection retry for bodyless requests.</li>
+                <li><strong>Admin surface, errors &amp; observability:</strong> Separate loopback-only admin listener
+                  (<code>/livez</code>, <code>/readyz</code>, <code>/stats</code>), 9 stable JSON error codes,
+                  <code>X-Request-Id</code> correlation, structured JSON logs, and graceful
+                  <code>Ctrl+C</code> / <code>SIGTERM</code> drain where <code>/readyz</code> flips before drain starts.</li>
+                <li><strong>Attested multi-channel release:</strong> Prebuilt archives for Linux x64 (glibc/musl), Linux
+                  ARM64, and macOS ARM64 with <code>SHA256SUMS</code>, a deterministic CycloneDX 1.6 SBOM (131
+                  components), and build provenance attestation via <code>gh attestation verify</code>, plus a
+                  distroless non-root container image.</li>
               </ul>
               <p class="tech-label">Technologies Used:</p>
               <div class="tech-row">
                 <span class="tech">Rust (MSRV 1.85)</span><span class="tech">Axum</span><span
                   class="tech">Tokio</span><span class="tech">Reqwest</span><span class="tech">Hyper</span><span
-                  class="tech">TOML / Serde</span><span class="tech">Tracing</span><span class="tech">GitHub
-                  Actions</span>
+                  class="tech">TOML / Serde</span><span class="tech">Tracing</span><span class="tech">CycloneDX
+                  SBOM</span><span class="tech">GitHub Actions</span>
               </div>
             </div>
           </div>

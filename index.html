@@ -457,14 +457,16 @@
             <div class="banner">
               <img src="https://opengraph.githubassets.com/1/salmanwnl44/connduit" alt="Connduit repository preview"
                 loading="lazy" />
-              <span class="banner-badge">v0.0.1 shipped</span>
-              <span class="banner-badge right">ACTIVE · RUST</span>
+              <span class="banner-badge">v0.1.0 released</span>
+              <span class="banner-badge right">297 TESTS · RUST</span>
             </div>
             <div class="project-body">
               <div class="project-head">
                 <h3 class="project-name">Connduit</h3>
                 <div class="project-actions">
-                  <a class="btn" href="./blog-connduit-v0-0-1">Build notes</a>
+                  <a class="btn" href="./blog-connduit-v0-1-0">Build notes</a>
+                  <a class="btn" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank"
+                    rel="noopener">v0.1.0</a>
                   <a class="btn" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
                       <path
@@ -474,19 +476,21 @@
                   </a>
                 </div>
               </div>
-              <p class="project-desc">A small, spec-first HTTP/1.1 reverse proxy and API gateway written in Rust.
-                Validates all 14 TOML config rules in one pass at startup, routes by longest segment-boundary prefix with
-                explicit method allowlists, and streams both directions under a 10-second response-header deadline.</p>
+              <p class="project-desc">A small, spec-first HTTP/1.1 reverse proxy and API gateway written in Rust — now
+                shipped as <strong>v0.1.0</strong> across GitHub Releases, <code>crates.io</code>
+                (<code>connduit 0.1.0</code>), and <code>npm</code> (<code>@connduit/connduit</code>).</p>
               <ul class="project-points">
-                <li>Zero <code>unsafe</code> code (<code>unsafe_code = "forbid"</code>), 6 stable JSON error codes, and
-                  redacted structured logs per request.</li>
-                <li>Shipped v0.0.1 across 7 milestones (M00–M06), 41 closed issues, and 36 merged PRs with Linux,
-                  Windows, macOS, and MSRV 1.85 CI gates.</li>
+                <li>One-pass <code>version = 2</code> TOML validation with line numbers, single-pass path normalization,
+                  exact-first + longest-prefix routing, 5 independent deadlines, in-flight capacity caps, and a
+                  loopback-only admin listener (<code>/livez</code>, <code>/readyz</code>, <code>/stats</code>).</li>
+                <li>297 passing tests, 4 fuzz targets, 15 CI checks per PR, CycloneDX 1.6 SBOM (131 components), and
+                  attested build provenance across 4 release targets.</li>
               </ul>
               <p class="tech-label">Technologies Used:</p>
               <div class="tech-row">
                 <span class="tech">Rust</span><span class="tech">Axum</span><span class="tech">Tokio</span><span
-                  class="tech">Reqwest</span><span class="tech">TOML</span><span class="tech">Tracing</span>
+                  class="tech">Reqwest</span><span class="tech">TOML</span><span class="tech">Tracing</span><span
+                  class="tech">SBOM</span>
               </div>
             </div>
           </div>
