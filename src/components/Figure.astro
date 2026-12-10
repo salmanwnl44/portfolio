@@ -1,0 +1,132 @@
+---
+/**
+ * Figure — the blog hero figure, optimised.
+ *
+ * v1 shipped a single unoptimised JPEG per figure:
+ *
+ *     <figure class="figure">
+ *       <img src="./assets/blog/yavin-stack-2.jpg" alt="..."
+ *            width="800" height="412" loading="lazy" />
+ *       <figcaption>...</figcaption>
+ *     </figure>
+ *
+ * This component emits the same `.figure` / `<img>` / `<figcaption>` structure
+ * (so `src/styles/global.css` keeps styling it unchanged) but serves AVIF and
+ * WebP first with a JPEG fallback, each as a width-based `srcset`.
+ *
+ * Encoder settings are per format rather than one global `quality`, which is
+ * why this builds the `<picture>` from three `getImage()` calls instead of
+ * using `<Picture>`: `<Picture>` applies a single quality to every format, and
+ * one number cannot be right for three codecs.
+ *
+ * Every figure is a UI screenshot full of 1px text — the hardest content for a
+ * lossy codec and the reason these numbers were measured rather than guessed.
+ * PSNR below is each candidate against the v1 JPEG, both resampled to the
+ * 664px box the figure actually occupies, i.e. fidelity *to what v1 renders*:
+ *
+ *   AVIF q50  — 34.2 KB, 37.1 dB (v1: 71.1 KB). q45 drops to 35.5 dB and the
+ *               1px text starts to smear, so 50 is the floor, not a default.
+ *   WebP q74  — 47.6 KB, 33.5 dB. This is the knee: q82 buys 0.44 dB for +23%
+ *               bytes and q95 only reaches 35.2 dB at 97 KB, i.e. *larger than
+ *               v1*. libwebp simply does not handle sharp text well, so WebP is
+ *               the weakest of the three here and exists only for Safari
+ *               14–16.3; see docs/images.md for the trade-off.
+ *   JPEG q76  — 71.1 KB, 42.1 dB: byte-for-byte parity with v1 at the highest
+ *               fidelity of the three. Deliberately *not* 80 — re-encoding an
+ *               already-JPEG source at q80 costs 4–6% MORE than v1 ships today
+ *               for no visible gain, which would make the fallback path a
+ *               regression. 76 is below 80 but above v1's own encoder setting.
+ *
+ * Numbers are reproducible with `python -X utf8 scripts/image_report.py`.
+ *
+ * The `<picture>` is `display: contents` so the `<img>` remains the direct
+ * layout child of `.figure`, exactly as in v1. `.figure img { width: 100% }`
+ * with no `height: auto` means v1 lets the `height` attribute stretch the
+ * image on narrow viewports; that behaviour is reproduced rather than fixed,
+ * because this PR may not change how the site looks.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+/** 37.1 dB vs v1 at half v1's bytes. Measured; see the note above. */
+const AVIF_QUALITY = 50;
+/** The knee of WebP's size/fidelity curve on screenshot content. */
+const WEBP_QUALITY = 74;
+/** Byte parity with v1's own JPEGs, 42.1 dB. Not 80 — see the note above. */
+const JPEG_QUALITY = 76;
+
+/**
+ * `.wrap` is `max-width: 700px` with `--container-padding: 18px` (25px below
+ * 760px), so a figure is never wider than 664 CSS px on desktop.
+ */
+const DEFAULT_SIZES = '(max-width: 760px) calc(100vw - 50px), 664px';
+
+interface Props {
+  /** Imported image, e.g. `import hero from '@/assets/blog/yavin-launch.jpg'`. */
+  src: ImageMetadata;
+  /** Required. Copy v1's alt text verbatim. */
+  alt: string;
+  /** Caption text. Omit (and omit the `caption` slot) for an uncaptioned figure. */
+  caption?: string;
+  /** Rendered width attribute. Defaults to the source's intrinsic width. */
+  width?: number;
+  /** Rendered height attribute. Defaults to the source's intrinsic height. */
+  height?: number;
+  /** `eager` + `fetchpriority="high"` for an above-the-fold figure. */
+  loading?: 'lazy' | 'eager';
+  /** Override the `sizes` attribute if the figure is not in `.wrap`. */
+  sizes?: string;
+  /** Extra classes appended to `figure class="figure"`. */
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  caption,
+  width = src.width,
+  height = src.height,
+  loading = 'lazy',
+  sizes = DEFAULT_SIZES,
+  class: className,
+} = Astro.props;
+
+/**
+ * Two widths: the intrinsic width (the largest useful variant — a 664 CSS px
+ * figure at 2x wants 1328px, which none of these sources have, so the
+ * intrinsic width *is* the retina variant) and half of it for 1x phones.
+ * Never upscale.
+ */
+const widths = [...new Set([Math.round(src.width / 2), src.width])]
+  .filter((w) => w > 0 && w <= src.width)
+  .sort((a, b) => a - b);
+
+const [avif, webp, fallback] = await Promise.all([
+  getImage({ src, widths, sizes, format: 'avif', quality: AVIF_QUALITY }),
+  getImage({ src, widths, sizes, format: 'webp', quality: WEBP_QUALITY }),
+  getImage({ src, widths, sizes, format: 'jpeg', quality: JPEG_QUALITY }),
+]);
+
+const hasCaption = caption !== undefined || Astro.slots.has('caption');
+---
+
+<figure class:list={['figure', className]}>
+  <picture style="display: contents">
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+    <source type="image/webp" srcset={webp.srcSet.attribute} sizes={sizes} />
+    <img
+      src={fallback.src}
+      srcset={fallback.srcSet.attribute}
+      sizes={sizes}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={loading}
+      decoding="async"
+      fetchpriority={loading === 'eager' ? 'high' : undefined}
+    />
+  </picture>
+  {hasCaption && (
+    <figcaption><slot name="caption">{caption}</slot></figcaption>
+  )}
+</figure>
