@@ -20,6 +20,8 @@
  */
 import PostLayout from '../layouts/PostLayout.astro';
 import { posts, type BlogPost } from '../data/posts';
+import { renderPictureHtml } from '../lib/figures';
+import type { ImageMetadata } from 'astro';
 
 /**
  * Eagerly inlined at build time, so a missing partial is a build error rather
@@ -40,13 +42,86 @@ export function getStaticPaths() {
 
 const { post } = Astro.props as { post: BlogPost };
 
-const body = bodies[`../content/blog/${post.slug}.html`];
-if (body === undefined) {
+/**
+ * Blog figures, by filename. Eager so a missing file is a build error.
+ */
+const figureImages = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/blog/*.{jpg,jpeg,png}',
+  { eager: true },
+);
+
+const byFilename = new Map<string, ImageMetadata>(
+  Object.entries(figureImages).map(([path, mod]) => [path.split('/').pop()!, mod.default]),
+);
+
+/**
+ * v1's figure <img> tags, as written in the partials. Each is replaced by the
+ * same <picture> markup Figure.astro emits, keeping v1's alt text, dimensions
+ * and loading attribute. The surrounding <figure>/<figcaption> is untouched.
+ *
+ * This is done here rather than in the partials because the partials are
+ * byte-for-byte v1 HTML injected with `set:html`, which cannot host an Astro
+ * component.
+ */
+const FIGURE_IMG = /<img\s+src="\.\/assets\/blog\/([^"]+)"([^>]*?)\s*\/?>/g;
+
+function attr(fragment: string, name: string): string | null {
+  const match = new RegExp(`${name}="([^"]*)"`).exec(fragment);
+  return match ? match[1] : null;
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+async function optimiseFigures(html: string, slug: string): Promise<string> {
+  const jobs: Promise<{ original: string; replacement: string }>[] = [];
+
+  for (const match of html.matchAll(FIGURE_IMG)) {
+    const [original, filename, rest] = match;
+    const image = byFilename.get(filename);
+    if (!image) {
+      throw new Error(
+        `${slug}: figure references assets/blog/${filename}, which is not in src/assets/blog/.`,
+      );
+    }
+    const alt = attr(rest, 'alt');
+    const width = attr(rest, 'width');
+    const height = attr(rest, 'height');
+    if (alt === null || width === null || height === null) {
+      throw new Error(`${slug}: figure ${filename} is missing alt, width or height.`);
+    }
+    jobs.push(
+      renderPictureHtml(image, {
+        alt: decodeEntities(alt),
+        width: Number(width),
+        height: Number(height),
+        loading: attr(rest, 'loading'),
+      }).then((replacement) => ({ original, replacement })),
+    );
+  }
+
+  let out = html;
+  for (const { original, replacement } of await Promise.all(jobs)) {
+    out = out.replace(original, replacement);
+  }
+  return out;
+}
+
+const rawBody = bodies[`../content/blog/${post.slug}.html`];
+if (rawBody === undefined) {
   throw new Error(
     `No body for "${post.slug}": expected src/content/blog/${post.slug}.html. ` +
       'Re-run `python -X utf8 scripts/extract_posts.py`.'
   );
 }
+
+const body = await optimiseFigures(rawBody, post.slug);
 ---
 
 <PostLayout post={post}>
