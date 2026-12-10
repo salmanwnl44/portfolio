@@ -1,22 +1,22 @@
 ---
 /**
- * Placeholder landing page — replaced with the real ported homepage in PR 5.
- * Exists so `astro build` has a route to emit and Vercel previews deploy
- * from PR 1 onward.
+ * Placeholder homepage exercising the PR 2 design system (BaseLayout + Nav +
+ * Footer + the ported stylesheet). The real ported homepage lands in PR 5.
  */
-const title = 'Salman Ansari — v2 scaffold';
+import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="robots" content="noindex" />
-  </head>
-  <body style="background:#0b0d0e;color:#e7e9ea;font-family:ui-monospace,monospace;padding:3rem">
-    <h1>portfolio v2 — scaffold</h1>
-    <p>Astro toolchain is live. Content lands in PR 2–6.</p>
-  </body>
-</html>
+<BaseLayout
+  title="Salman Ansari"
+  description="MCA student at BIT Mesra building AI and computer-vision software."
+>
+  <main id="main" class="wrap">
+    <section class="section">
+      <h2 class="section-title">Design system — PR 2</h2>
+      <p>
+        Nav, footer, self-hosted fonts and the ported stylesheet are live. Page content
+        lands in PR 5 (static pages) and PR 6 (blog).
+      </p>
+    </section>
+  </main>
+</BaseLayout>
