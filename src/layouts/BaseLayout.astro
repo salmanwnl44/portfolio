@@ -6,33 +6,25 @@
  * how the mojibake, the missing canonicals and the inconsistent Open Graph
  * tags diverged between pages. There is now one copy.
  *
- * Deliberately minimal on metadata: PR 7 introduces the full SEO component
- * (Open Graph, Twitter, JSON-LD, generated OG images). What is here is the
- * subset v1 already had, plus the canonical link v1 was missing on 15 of 17
- * pages.
+ * All crawler- and scraper-facing metadata is delegated to <Seo>, which every
+ * page configures through this layout's props.
  */
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import Seo from '../components/Seo.astro';
+import type { Props as SeoProps } from '../components/Seo.astro';
 
-interface Props {
-  /** Full <title>. Passed through verbatim so v1 titles are preserved. */
-  title: string;
-  description: string;
-  /** Overrides the derived canonical path. Rarely needed. */
-  canonicalPath?: string;
+/** Everything <Seo> understands, plus the page shell's own options. */
+interface Props extends SeoProps {
   /** Optional class on <body>. v1 used none; kept for per-page hooks. */
   bodyClass?: string;
 }
 
-const { title, description, canonicalPath, bodyClass } = Astro.props;
+const { bodyClass, ...seo } = Astro.props;
+const { title, description } = seo;
 
-// `trailingSlash: 'never'` + `build.format: 'file'` mean pathname is already
-// the canonical shape ('/', '/projects', '/blog-yavin-stack'), so this needs no
-// normalising. Astro.site is the www host, so canonicals never point at the
-// apex-to-www 308.
-const canonical = new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
 
 // v1's favicon: an inline SVG data URI, kept byte-identical.
 const favicon =
@@ -51,7 +43,8 @@ const favicon =
     <meta name="description" content={description} />
     <meta name="author" content="Salman Ansari" />
     <meta name="theme-color" content="#0b0d0e" />
-    <link rel="canonical" href={canonical} />
+
+    <Seo {...seo} />
 
     <link rel="icon" href={favicon} />
 

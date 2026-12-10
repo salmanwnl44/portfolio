@@ -4,6 +4,7 @@
  * contribution calendar and the live GitHub stat tiles.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs } from '../lib/schema';
 import Calendar from '../components/behaviour/Calendar.astro';
 import GitHubStats from '../components/behaviour/GitHubStats.astro';
 ---
@@ -11,6 +12,9 @@ import GitHubStats from '../components/behaviour/GitHubStats.astro';
 <BaseLayout
   title={'Analytics — Salman Ansari'}
   description={'Live build statistics for Salman Ansari — repositories, languages and recent activity, pulled from the GitHub API.'}
+  ogTitle="Analytics — Salman Ansari"
+  ogDescription="Live GitHub activity: contribution graph, language split and recent repositories."
+  jsonLd={breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Analytics', path: '/analytics' }])}
 >
   <main id="main" class="wrap">
     <div class="page-head">

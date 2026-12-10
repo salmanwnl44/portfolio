@@ -9,6 +9,7 @@
  * copy-email button and the contribution calendar.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { person, website } from '../lib/schema';
 import Hero from '../components/home/Hero.astro';
 import Skills from '../components/home/Skills.astro';
 import Experience from '../components/home/Experience.astro';
@@ -25,6 +26,10 @@ import Calendar from '../components/behaviour/Calendar.astro';
 <BaseLayout
   title={'Salman Ansari'}
   description={'Salman Ansari — MCA student at BIT Mesra building AI and computer-vision software. Creator of Yavin and Scarif. Open-source contributor to OpenClaw and Roboflow supervision.'}
+  ogType="profile"
+  ogTitle="Salman Ansari — AI, computer vision and systems software"
+  ogDescription="Creator of Yavin, Connduit and Scarif. Open-source contributor to OpenClaw and Roboflow supervision."
+  jsonLd={[person(), website()]}
 >
   <main id="main" class="wrap">
     <Hero />

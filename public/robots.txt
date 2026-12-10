@@ -1,0 +1,11 @@
+# https://www.salmanwnl.in
+# v1 shipped no robots.txt at all.
+
+User-agent: *
+Allow: /
+
+# Note: /og/ is deliberately NOT disallowed. Those are the Open Graph card
+# images that og:image and twitter:image point at, and social scrapers honour
+# robots.txt -- blocking the directory would break every preview card.
+
+Sitemap: https://www.salmanwnl.in/sitemap-index.xml

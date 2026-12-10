@@ -20,12 +20,38 @@
  */
 import BaseLayout from './BaseLayout.astro';
 import type { BlogPost } from '../data/posts';
+import { blogPosting, breadcrumbs } from '../lib/schema';
 
 interface Props {
   post: BlogPost;
 }
 
 const { post } = Astro.props;
+
+/**
+ * v1's per-post metadata was uneven: 4 of the 11 declared
+ * `twitter:card=summary_large_image` and shipped no image, and `og:image` was
+ * written as a relative `./assets/...` path that no scraper can resolve.
+ * Posts with a hero figure point at it (800x411 clears the 600x315 floor for
+ * a large card); the rest fall back to the generated site card.
+ */
+const ogImage = post.ogImage ?? post.hero?.src ?? '/og/default.png';
+
+const structuredData = [
+  blogPosting({
+    headline: post.ogTitle ?? post.title,
+    description: post.ogDescription ?? post.description,
+    slug: post.slug,
+    datePublished: post.publishedTime ?? post.jsonLd?.datePublished ?? null,
+    image: post.ogImage ?? post.hero?.src ?? null,
+    keywords: post.jsonLd?.keywords ?? null,
+  }),
+  breadcrumbs([
+    { name: 'Home', path: '/' },
+    { name: 'Blog', path: '/blog' },
+    { name: post.ogTitle ?? post.titleHtml.replace(/<[^>]+>/g, ''), path: `/${post.slug}` },
+  ]),
+];
 
 /**
  * Identical in all 11 v1 posts, and asserted to be so by
@@ -44,7 +70,17 @@ const AUTHOR = {
 } as const;
 ---
 
-<BaseLayout title={post.title} description={post.description}>
+<BaseLayout
+  title={post.title}
+  description={post.description}
+  ogType="article"
+  ogTitle={post.ogTitle ?? undefined}
+  ogDescription={post.ogDescription ?? undefined}
+  image={ogImage}
+  imageAlt={post.hero?.alt}
+  publishedTime={post.publishedTime}
+  jsonLd={structuredData}
+>
   <slot name="head" slot="head" />
   <main id="main" class="wrap">
     <article class="article">
