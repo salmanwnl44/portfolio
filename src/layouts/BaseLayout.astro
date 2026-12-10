@@ -76,8 +76,24 @@ const favicon =
     />
 
     <ClientRouter />
+
+    {/*
+      Site-wide behaviour. Astro bundles and defers these as one module per
+      page. Everything else is opted into per page via
+      src/components/behaviour/*, so the 12 pages that need only the footer
+      clock no longer parse the calendar renderer, the spark physics or the
+      WebAudio code that v1's single 35 KB main.js forced on all 17 pages.
+    */}
+    <script>
+      import '../scripts/clock';
+      import '../scripts/sparks';
+      import '../scripts/reveal';
+    </script>
+
     <slot name="head" />
   </head>
+
+
 
   <body class={bodyClass}>
     <a class="skip-link" href="#main">Skip to content</a>

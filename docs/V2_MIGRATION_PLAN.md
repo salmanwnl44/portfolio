@@ -78,10 +78,10 @@ Vercel's `cleanUrls`, and every `/blog-*` slug is preserved verbatim.
 |----|--------|-------|------|
 | 1 | `v2-01-scaffold` | Astro + TS toolchain, Vercel build config, CI, this document | CI green; preview deploys |
 | 2 | `v2-02-design-system` | `styles.css` ported, fonts self-hosted, `BaseLayout`/`Nav`/`Footer` | Nav + footer match v1 |
-| 3 | `v2-03-islands` | `main.js` → per-page TS islands; SPA router → `ClientRouter`; QR + simpleicons moved to build time | All interactions work; per-page JS reported |
-| 4 | `v2-04-images` | `<Picture>` pipeline, portraits re-encoded, `opengraph.githubassets` localised | Byte-count table before/after |
-| 5 | `v2-05-pages` | 6 static pages ported; projects/skills/experience → typed `src/data` | Screenshot diff per page |
-| 6 | `v2-06-blog` | 11 posts → MDX collection + one layout; mojibake fixed | All 11 render identically |
+| 3 | `v2-03-islands` | `main.js` → per-page TS modules; SPA router → `ClientRouter`; dead code removed | Per-page JS measured |
+| 4 | `v2-04-blog` | 11 posts → content collection + one layout; mojibake repaired | All 11 match v1 |
+| 5 | `v2-05-images` | AVIF/WebP pipeline, 1.5 MB of JPEG optimised | Byte-count table before/after |
+| 6 | `v2-06-pages` | 6 static pages ported; projects/skills/experience → typed `src/data` | Screenshot diff per page |
 | 7 | `v2-07-seo` | Canonicals, absolute + generated OG images, sitemap, robots, RSS, JSON-LD | Sitemap complete; structured data validates |
 | 8 | `v2-08-perf-headers` | Immutable asset caching; 5 runtime API calls → build time with cached fallback; Lighthouse CI budget | Lighthouse before/after |
 | 9 | `v2-09-qa` | Playwright route + interaction smoke tests, axe a11y, 404 page | Tests pass |
