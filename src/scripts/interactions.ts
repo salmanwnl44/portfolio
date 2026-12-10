@@ -14,8 +14,16 @@ function initMarquee(): void {
     if (track.dataset.cloned) return;
     track.dataset.cloned = 'true';
     const clone = track.cloneNode(true) as HTMLElement;
-    clone.setAttribute('aria-hidden', 'true');
-    Array.from(clone.children).forEach((child) => { track.appendChild(child); });
+    // The duplicate exists only so the marquee can scroll seamlessly; it says
+    // nothing new. v1 set aria-hidden on `clone`, but only the clone's
+    // *children* are moved into the track and the clone itself is discarded,
+    // so the attribute went with it and a screen reader read the skills twice.
+    // The children are non-focusable spans, so hiding them individually is
+    // safe -- aria-hidden on a focusable element would be its own violation.
+    Array.from(clone.children).forEach((child) => {
+      child.setAttribute('aria-hidden', 'true');
+      track.appendChild(child);
+    });
   });
 }
 
