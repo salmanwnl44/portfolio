@@ -1,0 +1,54 @@
+---
+/**
+ * The 11 v1 blog posts.
+ *
+ * Routes are flat (`/blog-yavin-stack`, not `/blog/yavin-stack`) because they
+ * are live, indexed URLs linked from LinkedIn. With `build.format: 'file'` and
+ * `trailingSlash: 'never'` this emits `dist/blog-yavin-stack.html`, which
+ * Vercel's `cleanUrls` serves at /blog-yavin-stack -- byte-identical to v1's
+ * URL shape. Nothing here may be "tidied" into a /blog/ prefix.
+ *
+ * `getStaticPaths` returns only the 11 slugs in the manifest, so this dynamic
+ * route cannot swallow a path it was not meant to own.
+ *
+ * Bodies are raw HTML partials injected with `set:html`. See the header of
+ * src/data/posts.ts for why they are not Markdown or MDX: hand-rolled
+ * highlighting spans inside `<pre>`, and `{` in the code samples, rule both
+ * out. The partials are build-time repo content produced by
+ * scripts/extract_posts.py -- never user input -- so `set:html` carries no
+ * injection risk here.
+ */
+import PostLayout from '../layouts/PostLayout.astro';
+import { posts, type BlogPost } from '../data/posts';
+
+/**
+ * Eagerly inlined at build time, so a missing partial is a build error rather
+ * than a blank page. The glob must stay a literal: Vite resolves it statically.
+ */
+const bodies = import.meta.glob<string>('../content/blog/*.html', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+export function getStaticPaths() {
+  return posts.map((post) => ({
+    params: { post: post.slug },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props as { post: BlogPost };
+
+const body = bodies[`../content/blog/${post.slug}.html`];
+if (body === undefined) {
+  throw new Error(
+    `No body for "${post.slug}": expected src/content/blog/${post.slug}.html. ` +
+      'Re-run `python -X utf8 scripts/extract_posts.py`.'
+  );
+}
+---
+
+<PostLayout post={post}>
+  <Fragment set:html={body} />
+</PostLayout>

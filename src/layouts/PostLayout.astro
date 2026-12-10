@@ -1,0 +1,78 @@
+---
+/**
+ * The chrome every blog post shares: `<main>`, the article element, the
+ * back-link, the kicker line, title, standfirst and author block.
+ *
+ * v1 repeated this header in all 11 post files, which is how the mojibake'd
+ * `←` in the back-link ended up on every one of them. It is now written once
+ * and filled from `src/data/posts.ts`.
+ *
+ * The `*Html` fields are injected with `set:html` rather than interpolated as
+ * text. That is deliberate: Astro escapes `&`, `<`, `>`, `"` and `'` in text
+ * expressions, so interpolating "I rebuilt what already existed, and I'd do it
+ * again" would emit `&#39;` where v1 has a bare apostrophe, and the fidelity
+ * check against v1 would (correctly) fail. The values come from v1's own
+ * markup, extracted by scripts/extract_posts.py -- there is no user input
+ * anywhere in this path.
+ *
+ * The post body is the default slot, so `src/pages/[post].astro` stays
+ * responsible for loading it.
+ */
+import BaseLayout from './BaseLayout.astro';
+import type { BlogPost } from '../data/posts';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+
+/**
+ * Identical in all 11 v1 posts, and asserted to be so by
+ * scripts/extract_posts.py, so it is hard-coded here instead of being
+ * repeated 11 times in the manifest.
+ *
+ * `./assets/portrait-anime.jpg` resolves to /assets/portrait-anime.jpg from
+ * every /blog-* route, exactly as in v1. The file itself arrives with the
+ * static pages in PR 5; only `public/assets/blog/` is in this PR's scope.
+ */
+const AUTHOR = {
+  name: 'Salman Ansari',
+  image: './assets/portrait-anime.jpg',
+  width: 36,
+  height: 36,
+} as const;
+---
+
+<BaseLayout title={post.title} description={post.description}>
+  <slot name="head" slot="head" />
+  <main id="main" class="wrap">
+    <article class="article">
+      <header class="article-head">
+        <a class="back-link" href="./blog">← all posts</a>
+        {
+          post.metaHtml && (
+            <div class="post-meta" style="margin-bottom:10px" set:html={post.metaHtml} />
+          )
+        }
+        <h1 class="article-title" set:html={post.titleHtml} />
+        <p class="article-desc" set:html={post.descHtml} />
+
+        <div class="author">
+          <img
+            src={AUTHOR.image}
+            alt={AUTHOR.name}
+            width={AUTHOR.width}
+            height={AUTHOR.height}
+          />
+          <div>
+            <div class="author-name">{AUTHOR.name}</div>
+            <div class="author-meta" set:html={post.authorMetaHtml} />
+          </div>
+        </div>
+      </header>
+
+      <slot />
+    </article>
+  </main>
+</BaseLayout>
