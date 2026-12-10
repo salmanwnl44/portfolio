@@ -1991,6 +1991,13 @@ a:active {
 
 .figure img {
   width: 100%;
+  /* Without this the width:100% above overrides the width presentational hint
+     while the height attribute stands, so the box becomes
+     (container width x attribute height). Measured in Chromium: an 800x411
+     figure rendered 664x411 at a 1280px viewport (+20.5% too tall) and
+     350x411 at 390px (+128.5% -- taller than it is wide). The 1154x834
+     screenshot was +73.8%. */
+  height: auto;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   background: var(--bg-skeleton);
