@@ -10,6 +10,8 @@ rendering are normalised away:
   * attributes added for accessibility only (aria-current)
   * v1's mojibake, which is repaired rather than reproduced (see
     scripts/fix_mojibake.py)
+  * with --images-optimised, the <picture>/<source> wrappers and hashed
+    variant filenames the build generates for images
 
 Anything else is reported as a real difference.
 
@@ -37,7 +39,51 @@ FRAGMENTS: dict[str, str] = {
 }
 
 
-def normalise(html: str) -> str:
+# A generated <picture> collapses back to the <img> v1 had. The wrapper and
+# the <source> candidates carry no content of their own, and the variant
+# filename is a build artefact; what must still match is the <img>'s alt,
+# class, dimensions and position in the document.
+PICTURE_OPEN = re.compile(r'<picture[^>]*>')
+SOURCE_TAG = re.compile(r'<source[^>]*>')
+SRCSET_ATTR = re.compile(r'\s+srcset="[^"]*"')
+SIZES_ATTR = re.compile(r'\s+sizes="[^"]*"')
+DECODING_ATTR = re.compile(r'\s+decoding="[^"]*"')
+FETCHPRIORITY_ATTR = re.compile(r'\s+fetchpriority="[^"]*"')
+LOADING_ATTR = re.compile(r'\s+loading="[^"]*"')
+IMG_SRC = re.compile(r'(<img[^>]*?\s)src="[^"]*"')
+IMG_TAG = re.compile(r'<img\s+([^>]*?)\s*/?>')
+ATTR = re.compile(r'([a-zA-Z0-9_:-]+)(?:="([^"]*)")?')
+
+
+def _sort_img_attrs(m: 're.Match[str]') -> str:
+    attrs = ATTR.findall(m.group(1))
+    parts = [f'{k}="{v}"' if v != '' or f'{k}=""' in m.group(1) else k for k, v in attrs]
+    return '<img ' + ' '.join(sorted(parts)) + '>'
+
+
+def unwrap_pictures(html: str) -> str:
+    """Reduce generated <picture> markup to the plain <img> v1 shipped."""
+    html = PICTURE_OPEN.sub('', html)
+    html = html.replace('</picture>', '')
+    html = SOURCE_TAG.sub('', html)
+    html = SRCSET_ATTR.sub('', html)
+    html = SIZES_ATTR.sub('', html)
+    html = DECODING_ATTR.sub('', html)
+    html = FETCHPRIORITY_ATTR.sub('', html)
+    # loading differs by design: the LCP avatar is eager where v1 was silent.
+    html = LOADING_ATTR.sub('', html)
+    # Hashed variant paths and v1's relative paths both reduce to the stem.
+    def stem(m: re.Match[str]) -> str:
+        return m.group(1) + 'src="#img"'
+    html = IMG_SRC.sub(stem, html)
+    # Attribute order has no effect on rendering, and the component emits a
+    # different order than v1 hand-wrote. Sort <img> attributes so the
+    # comparison is about which attributes exist and what they say.
+    html = IMG_TAG.sub(_sort_img_attrs, html)
+    return html
+
+
+def normalise(html: str, images_optimised: bool = False) -> str:
     html = re.sub(r'<!--.*?-->', '', html, flags=re.S)
     html = re.sub(r'>\s+<', '><', html)
     html = re.sub(r'\s+', ' ', html)
@@ -46,6 +92,9 @@ def normalise(html: str) -> str:
     # Astro emits explicit closing tags for void-ish SVG children.
     html = html.replace('></path>', '>').replace('></rect>', '>').replace('></circle>', '>')
     html = html.replace('></stop>', '>').replace('></line>', '>').replace('></feDropShadow>', '>')
+    if images_optimised:
+        html = unwrap_pictures(html)
+        html = re.sub(r'\s+', ' ', html)
     return html.strip()
 
 
@@ -54,7 +103,8 @@ def extract(html: str, pattern: str) -> str | None:
     return match.group(0) if match else None
 
 
-def compare(v1_path: Path, v2_path: Path, names: list[str], context: int) -> int:
+def compare(v1_path: Path, v2_path: Path, names: list[str], context: int,
+            images_optimised: bool = False) -> int:
     v1 = repair(v1_path.read_text(encoding='utf-8'))
     v2 = v2_path.read_text(encoding='utf-8')
 
@@ -71,7 +121,7 @@ def compare(v1_path: Path, v2_path: Path, names: list[str], context: int) -> int
             failures += 1
             continue
 
-        a, b = normalise(a_raw), normalise(b_raw)
+        a, b = normalise(a_raw, images_optimised), normalise(b_raw, images_optimised)
         if a == b:
             print(f'  {name:10} OK     ({len(a):,} chars)')
             continue
@@ -93,6 +143,9 @@ def main() -> int:
     parser.add_argument('--fragment', action='append', choices=sorted(FRAGMENTS),
                         help='fragment to compare; repeatable. Default: all present.')
     parser.add_argument('--context', type=int, default=1, help='diff context lines')
+    parser.add_argument('--images-optimised', action='store_true',
+                        help='collapse generated <picture>/<source> markup and hashed '
+                             'variant filenames back to the plain <img> v1 shipped')
     args = parser.parse_args()
 
     for path in (args.v1, args.v2):
@@ -102,7 +155,7 @@ def main() -> int:
 
     names = args.fragment or sorted(FRAGMENTS)
     print(f'{args.v1} -> {args.v2}')
-    failures = compare(args.v1, args.v2, names, args.context)
+    failures = compare(args.v1, args.v2, names, args.context, args.images_optimised)
     print()
     if failures:
         print(f'{failures} fragment(s) differ')

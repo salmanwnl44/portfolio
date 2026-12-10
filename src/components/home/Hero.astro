@@ -6,6 +6,9 @@
  * with the mojibake repaired. Verified against v1 by
  * scripts/compare_fidelity.py.
  */
+import Avatar from '../Avatar.astro';
+import anime from '../../assets/portrait-anime.jpg';
+import real from '../../assets/portrait-real.jpg';
 ---
 
 <section class="hero">
@@ -13,15 +16,21 @@
     <div class="avatar-wrap" data-avatar role="button" tabindex="0" aria-label="Click photo to flip">
       <div class="avatar-card">
         <div class="avatar-face avatar-front">
-          <img class="avatar" src="./assets/portrait-anime.jpg" alt="Anime portrait of Salman Ansari" width="128" height="128" />
+          <Avatar
+            src={anime}
+            alt="Anime portrait of Salman Ansari"
+            size={128}
+            class="avatar"
+            priority
+          />
         </div>
         <div class="avatar-face avatar-back">
-          <img class="avatar" src="./assets/portrait-real.jpg" alt="Real portrait of Salman Ansari" width="128" height="128" />
+          <Avatar src={real} alt="Real portrait of Salman Ansari" size={128} class="avatar" />
         </div>
       </div>
       <div class="qr-face">
         <img
-          src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;margin=0&amp;data=https%3A%2F%2Fgithub.com%2Fsalmanwnl44"
+          src="/icons/qr-github.svg"
           alt="QR code linking to github.com/salmanwnl44" width="112" height="112" loading="lazy" />
       </div>
       <button class="qr-toggle" type="button" data-qr-toggle aria-label="Show QR code" title="Show QR code" tabindex="0">
