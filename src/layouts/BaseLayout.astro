@@ -1,0 +1,88 @@
+---
+/**
+ * The single document shell for every page.
+ *
+ * v1 copy-pasted this <head> and chrome into 17 separate .html files, which is
+ * how the mojibake, the missing canonicals and the inconsistent Open Graph
+ * tags diverged between pages. There is now one copy.
+ *
+ * Deliberately minimal on metadata: PR 7 introduces the full SEO component
+ * (Open Graph, Twitter, JSON-LD, generated OG images). What is here is the
+ * subset v1 already had, plus the canonical link v1 was missing on 15 of 17
+ * pages.
+ */
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  /** Full <title>. Passed through verbatim so v1 titles are preserved. */
+  title: string;
+  description: string;
+  /** Overrides the derived canonical path. Rarely needed. */
+  canonicalPath?: string;
+  /** Optional class on <body>. v1 used none; kept for per-page hooks. */
+  bodyClass?: string;
+}
+
+const { title, description, canonicalPath, bodyClass } = Astro.props;
+
+// `trailingSlash: 'never'` + `build.format: 'file'` mean pathname is already
+// the canonical shape ('/', '/projects', '/blog-yavin-stack'), so this needs no
+// normalising. Astro.site is the www host, so canonicals never point at the
+// apex-to-www 308.
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
+
+// v1's favicon: an inline SVG data URI, kept byte-identical.
+const favicon =
+  "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
+  "<rect width='100' height='100' rx='22' fill='%230b0d0e'/>" +
+  "<text x='50' y='68' font-family='monospace' font-size='56' font-weight='700' " +
+  "fill='%23ffffff' text-anchor='middle'>S</text></svg>";
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Salman Ansari" />
+    <meta name="theme-color" content="#0b0d0e" />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="icon" href={favicon} />
+
+    {/*
+      Fonts are same-origin and preloaded, replacing v1's blocking <link> to
+      fonts.googleapis.com. `crossorigin` is required on font preloads even
+      same-origin, or the browser fetches the file a second time.
+    */}
+    <link
+      rel="preload"
+      href="/fonts/figtree-latin-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <ClientRouter />
+    <slot name="head" />
+  </head>
+
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Nav />
+    <slot />
+    <Footer />
+  </body>
+</html>

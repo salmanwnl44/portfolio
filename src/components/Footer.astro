@@ -1,0 +1,20 @@
+---
+/**
+ * Site footer. Identical to v1 for all 17 pages once the mojibake'd heart
+ * glyph in the 11 blog posts is repaired (v1 served 'â¤ï¸' there, not '❤️').
+ *
+ * `data-year` is pre-filled at build time so the year is correct without
+ * waiting for JavaScript; the clock island still refreshes it, which keeps it
+ * right if a build sits across a new year.
+ */
+const buildYear = new Date().getUTCFullYear();
+---
+
+<footer class="footer">
+  <p class="footer-quote">"Ship it to someone who'll actually use it."</p>
+  <p class="footer-made">Designed &amp; Made with <span class="heart" aria-hidden="true">❤️</span></p>
+  <p class="footer-bottom">
+    <span><span data-year>{buildYear}</span>. All rights reserved</span>
+    <span data-clock-24>--:--:-- IST</span>
+  </p>
+</footer>

@@ -1,0 +1,61 @@
+---
+/**
+ * Primary navigation. Markup is v1's byte-for-byte; the only change is that
+ * `is-active` is derived from the current URL instead of being hand-edited
+ * into 17 separate documents.
+ *
+ * v1's active-link map (verified against every page):
+ *   /            -> Home
+ *   /projects    -> Projects
+ *   /blog        -> Blog
+ *   /blog-*      -> Blog   (all 11 posts)
+ *   /resume      -> Resume
+ *   /analytics   -> Analytics
+ *   /support     -> Support
+ */
+const links = [
+  { href: './', label: 'Home', match: '/' },
+  { href: './projects', label: 'Projects', match: '/projects' },
+  { href: './blog', label: 'Blog', match: '/blog' },
+  { href: './resume', label: 'Resume', match: '/resume' },
+  { href: './analytics', label: 'Analytics', match: '/analytics' },
+  { href: './support', label: 'Support', match: '/support' },
+] as const;
+
+// Normalise so '/index.html', '/projects/' and '/projects' all compare equal.
+const path = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+const current = path.length > 1 ? path.replace(/\/$/, '') : '/';
+
+function isActive(match: string): boolean {
+  if (match === '/') return current === '/';
+  // Blog posts live at /blog-<slug> and light up the Blog tab, as in v1.
+  if (match === '/blog') return current === '/blog' || current.startsWith('/blog-');
+  return current === match;
+}
+---
+
+<nav class="navbar" aria-label="Primary">
+  <div class="nav-inner">
+    <ul class="nav-links">
+      {
+        links.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class:list={['nav-link', { 'is-active': isActive(link.match) }]}
+              aria-current={isActive(link.match) ? 'page' : undefined}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="nav-star" href="https://github.com/salmanwnl44" target="_blank" rel="noopener">
+      <svg class="star" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+        <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1L12 2Z"></path>
+      </svg>
+      <span>Open-source</span>
+    </a>
+  </div>
+</nav>

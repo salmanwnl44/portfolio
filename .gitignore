@@ -15,3 +15,7 @@ dist/
 .env.production
 .vercel
 *.log
+
+# Python bytecode from scripts/
+__pycache__/
+*.pyc
