@@ -1,0 +1,101 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main, v2]
+  push:
+    branches: [v2]
+
+# A newer push to the same branch makes an in-flight run redundant.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  CI: 'true'
+
+jobs:
+  e2e:
+    name: Playwright (chromium)
+    runs-on: ubuntu-latest
+    # The whole job is ~3-4 minutes: ~1 min of browser install on a cold cache,
+    # ~20s of build, ~90s of tests. 10 is the ceiling, not the target.
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The Chromium build + its system libraries are ~150 MB and unchanged
+      # between runs, so they are cached on the resolved Playwright version
+      # rather than re-downloaded. The version comes from the lockfile, so the
+      # key changes exactly when the browser would.
+      - name: Resolve Playwright version
+        id: pw
+        run: |
+          version="$(node -p "require('@playwright/test/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      # `--with-deps` also installs apt packages, which live outside the cached
+      # directory and so have to be put back even on a cache hit.
+      - name: Install Chromium system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      # Built here rather than left to playwright.config.ts's webServer so a
+      # build failure is reported as a build failure, with its own log, instead
+      # of as a webServer timeout.
+      - name: Build
+        run: npm run build
+
+      - name: Verify the expected page count
+        run: |
+          count="$(find dist -maxdepth 1 -name '*.html' | wc -l)"
+          echo "emitted $count html pages"
+          # 17 v1 routes + the 404 added in this change.
+          test "$count" -eq 18
+
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: tests/.playwright/report
+          retention-days: 7
+
+      # Traces, screenshots and error context, written only for failures
+      # (`trace: 'retain-on-failure'`). Skipped on success so a green run
+      # uploads nothing but the report.
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-traces
+          path: tests/.playwright/results
+          retention-days: 7
+          if-no-files-found: ignore

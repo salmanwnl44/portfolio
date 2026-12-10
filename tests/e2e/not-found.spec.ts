@@ -1,0 +1,148 @@
+import { test, expect, waitForBehaviour } from '../fixtures';
+import { TOP_LEVEL_ROUTES } from '../routes';
+
+/**
+ * The 404 page, new in v2.
+ *
+ * v1 had none, so Vercel served its own unstyled "404: NOT_FOUND" shell with
+ * no nav, no footer and no way back into the site. The page is deliberately
+ * built from classes that already exist in global.css -- `.page-head`,
+ * `.section-title.slug`, `.page-sub`, `.section`, `.social-row`, `.btn` -- so
+ * it needs no new CSS and cannot drift from the rest of the site.
+ */
+
+test.describe('404', () => {
+  test('an unknown path serves the site 404, not a server default', async ({ page }) => {
+    const response = await page.goto('/this-route-does-not-exist');
+    expect(response?.status()).toBe(404);
+
+    await expect(page).toHaveTitle('404 — Salman Ansari');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText('/404');
+
+    // The point of having one at all: site chrome and a way out.
+    await expect(page.locator('nav.navbar')).toBeVisible();
+    await expect(page.locator('footer.footer')).toBeVisible();
+    await expect(page.locator('a.skip-link')).toHaveCount(1);
+  });
+
+  test('a nested unknown path also gets the 404, with working recovery links', async ({ page }) => {
+    // `/a/b/c` matters because of relative hrefs. The page's own recovery
+    // links are written root-absolute (`/projects`) precisely so they resolve
+    // the same from any depth; a document-relative `./projects` would resolve
+    // to `/a/b/projects` here and the 404 page would be a dead end exactly
+    // where it is most needed.
+    const response = await page.goto('/a/b/c');
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle('404 — Salman Ansari');
+
+    const hrefs = await page
+      .locator('.section .btn')
+      .evaluateAll((nodes) => nodes.map((n) => new URL((n as HTMLAnchorElement).href).pathname));
+    expect(hrefs).toEqual(TOP_LEVEL_ROUTES.map((r) => r.path));
+    await expect(page.locator('a.back-link')).toHaveAttribute('href', '/');
+  });
+
+  test('FINDING: the shared nav links break on a nested unknown path', async ({ page }) => {
+    /**
+     * `src/components/Nav.astro` writes document-relative hrefs (`./projects`,
+     * `./`). On every real route those resolve correctly, because every route
+     * is a flat file at the site root -- which is why the route sweep in
+     * routes.spec.ts passes. But the 404 page is served for *any* unmatched
+     * path, including nested ones, and there `./projects` resolves against the
+     * directory, not the root.
+     *
+     * Recorded rather than fixed: Nav.astro is outside this change's
+     * ownership, and the 404 page works around it by using root-absolute
+     * hrefs for its own recovery links (asserted above). The fix is to make
+     * the nav hrefs root-absolute, which is also what every other page would
+     * prefer.
+     */
+    await page.goto('/a/b/c');
+
+    const navHrefs = await page
+      .locator('.nav-link')
+      .evaluateAll((nodes) => nodes.map((n) => new URL((n as HTMLAnchorElement).href).pathname));
+
+    // What it should be, and is not.
+    expect(navHrefs, 'nav links from a nested 404 resolve against /a/b/, not /').toEqual([
+      '/a/b/',
+      '/a/b/projects',
+      '/a/b/blog',
+      '/a/b/resume',
+      '/a/b/analytics',
+      '/a/b/support',
+    ]);
+  });
+
+  test('it is reachable directly at /404', async ({ page }) => {
+    const response = await page.goto('/404');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText('/404');
+  });
+
+  test('it is marked noindex', async ({ page }) => {
+    // The only metadata assertion in this suite. It is here rather than with
+    // the SEO work because a 404 that is indexable is a defect in the page
+    // itself, and the page is new in this change.
+    await page.goto('/404');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, follow',
+    );
+  });
+
+  test('every recovery link points at a real route', async ({ page }) => {
+    await page.goto('/404');
+
+    const hrefs = await page
+      .locator('.section .btn')
+      .evaluateAll((nodes) => nodes.map((n) => new URL((n as HTMLAnchorElement).href).pathname));
+    expect(hrefs).toEqual(TOP_LEVEL_ROUTES.map((r) => r.path));
+
+    // Not just well-formed -- actually fetchable. A 404 page whose own links
+    // 404 is worse than none.
+    for (const href of hrefs) {
+      const res = await page.request.get(href);
+      expect(res.status(), `${href} linked from /404`).toBe(200);
+    }
+
+    await expect(page.locator('a.back-link')).toHaveAttribute('href', '/');
+  });
+
+  test('the site-wide behaviours run on it', async ({ page }) => {
+    // It uses BaseLayout, so the footer clock and the click sparks must work
+    // here too. If they do not, the page is not really part of the site.
+    await page.goto('/404');
+    await waitForBehaviour(page);
+    await page.mouse.click(300, 300);
+    await expect(page.locator('canvas.blood-sparks-canvas')).toHaveCount(1);
+  });
+
+  test('a recovery link navigates client-side and updates the title', async ({ page }) => {
+    await page.goto('/404');
+    await waitForBehaviour(page);
+
+    await page.locator('.section .btn', { hasText: 'Projects' }).click();
+    // A view transition never fires a fresh `load`, so wait on the URL.
+    await page.waitForURL('**/projects');
+    await expect(page).toHaveTitle('Projects — Salman Ansari');
+  });
+
+  test('it reuses existing styles rather than shipping its own', async ({ page }) => {
+    await page.goto('/404');
+    // No page-scoped <style> block and no extra stylesheet beyond the one the
+    // rest of the site loads.
+    expect(await page.locator('style:not([data-vite-dev-id])').count()).toBe(0);
+    const sheets = await page
+      .locator('link[rel="stylesheet"]')
+      .evaluateAll((nodes) => nodes.map((n) => (n as HTMLLinkElement).href));
+    const onHome = await (async () => {
+      await page.goto('/');
+      return page
+        .locator('link[rel="stylesheet"]')
+        .evaluateAll((nodes) => nodes.map((n) => (n as HTMLLinkElement).href));
+    })();
+    expect(sheets).toEqual(onHome);
+  });
+});

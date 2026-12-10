@@ -1,0 +1,509 @@
+# End-to-end tests
+
+Playwright, Chromium only, run against the **built** site served by
+`astro preview`. Everything the site does in a browser — the clock, the avatar
+flip, the marquee, the copy button, the click sparks, the scroll reveal, the
+view-transition router — is behaviour that `astro check` and `astro build`
+cannot see. This suite is the only thing that does.
+
+## Running it
+
+```bash
+npm ci
+npx playwright install --with-deps chromium   # once
+npm test                                      # build + preview + run
+npm run test:headed                           # watch it
+npm run test:ui                               # pick and re-run individual tests
+npm run test:report                           # open the last HTML report
+```
+
+`playwright.config.ts` owns the server: its `webServer` runs
+`npm run build && npm run preview -- --host 127.0.0.1 --port 4321` before the
+first test and tears it down after the last. There is nothing to start by hand.
+
+Two details in that command are load-bearing:
+
+- **`npm run build`, every run.** A stale `dist/` is the one failure mode that
+  would make this suite lie about the current tree.
+- **`--host 127.0.0.1`.** Without it `astro preview` binds to `localhost`,
+  which on Windows resolves to `::1` first, and Playwright's readiness probe
+  against `127.0.0.1` times out against a server that is already up.
+
+`reuseExistingServer` is on locally and off in CI, so a preview server you
+already have on 4321 is reused — handy, but it will serve whatever was last
+built.
+
+### Current status
+
+```
+123 passed (43.7s)
+```
+
+Seven of those 123 are marked `test.fail()` — they assert the *intended*
+behaviour of a known defect, so they pass by failing and will go red the moment
+the defect is fixed. That is the signal to fix the test, not the code. They are
+findings 1, 3 (×2), 4 and 5–7 below.
+
+Nothing in the suite is skipped, and nothing is quarantined.
+
+### Preview and the clean-URL question
+
+Vercel's `cleanUrls: true` serves `/projects` from `projects.html` in
+production. **Measured: Astro's preview server does the same thing**, so no
+test needs an `.html` suffix anywhere:
+
+| request | preview response |
+|---|---|
+| `/` | 200 (`index.html`) |
+| `/index.html` | 200 |
+| `/projects` | 200 (`projects.html`) |
+| `/projects.html` | 200 |
+| `/blog-yavin-stack` | 200 |
+| `/blog/` | 404 — directory-index URLs do not exist, as intended |
+| `/this-does-not-exist` | 404, serving `404.html` |
+| `/a/b/c` | 404, serving `404.html` — nested paths too (see finding 8) |
+
+The tests use the production URL shape (`/projects`), which is what the route
+inventory in `tests/routes.ts` records and what must never change.
+
+## Layout
+
+```
+tests/
+  routes.ts         the 17 v1 routes + the a11y sample, in one place
+  fixtures.ts       extended `test`: network policy + page-error gate
+  png.ts            minimal PNG encoder, for deterministic image stand-ins
+  e2e/
+    routes.spec.ts            URL surface, titles, nav, skip link
+    clock.spec.ts             footer IST clock + year, on all 17 routes
+    home-interactions.spec.ts marquee, avatar flip, QR, accordions
+    clipboard.spec.ts         copy button, toast, mailto links
+    sparks.spec.ts            click particle canvas
+    reveal.spec.ts            scroll reveal, both motion preferences
+    navigation.spec.ts        ClientRouter + re-initialisation
+    not-found.spec.ts         the 404 page
+    a11y.spec.ts              axe-core + structural assertions
+    rendering.spec.ts         image aspect ratio and layout shift
+```
+
+### Two global fixtures
+
+Both live in `tests/fixtures.ts` and apply to every test.
+
+**Third-party network is blocked.** Three behaviours reach the network at
+runtime: the contribution calendar
+(`github-contributions-api.jogruber.de`), the stat tiles (`api.github.com`,
+rate-limited to 60 requests/hour per IP and shared CI runners burn that), and
+image hosts (`cdn.simpleicons.org`, `api.qrserver.com`,
+`opengraph.githubassets.com`). Leaving them live would make the suite fail for
+reasons that have nothing to do with the site. Every one of those fetches is
+written with a `.catch(() => {})`, so blocking exercises the failure path
+rather than skipping it. A test that wants a real response calls
+`page.unroute('**/*')` and installs its own policy — `rendering.spec.ts` does
+exactly that, serving a generated 1280×640 PNG in place of GitHub's OG
+endpoint.
+
+**Uncaught exceptions fail the test.** An `auto` fixture collects `pageerror`
+and asserts it is empty at teardown. This turns the 17-route sweep into a
+cheap smoke test for the behaviour modules: a `TypeError` in an init function
+shows up as a failing route instead of as silence.
+
+## What is covered
+
+| Behaviour | Where | Notes |
+|---|---|---|
+| 17 v1 routes: 200, `<title>`, one `<h1>`, nav + footer present | `routes.spec.ts` | the inventory is asserted to be 17 long, so it cannot shrink quietly |
+| nav active state, `aria-current`, relative-href resolution | `routes.spec.ts` | `./projects` from a flat `/blog-*` route must resolve to `/projects` |
+| skip link: first tab stop, on-screen when focused, jumps to `#main` | `routes.spec.ts` | |
+| footer clock + year on **all 17** routes | `clock.spec.ts` | placeholder `--:--:-- IST` must be replaced; UTC+5:30 conversion pinned with `clock.setFixedTime` at two instants, including the midnight 12-hour boundary |
+| home 12-hour clock, and its absence elsewhere | `clock.spec.ts`, `routes.spec.ts` | |
+| marquee cloned **exactly once** | `home-interactions.spec.ts` | child count must be even *and* the second half an exact repeat of the first — a double clone gives 3× and fails both |
+| avatar flip by click and by Enter/Space, `aria-expanded`, Space does not scroll | `home-interactions.spec.ts` | |
+| QR open/close, relabelling, close-on-face, QR-beats-flip precedence | `home-interactions.spec.ts` | |
+| experience accordions: `data-open` + `aria-expanded`, isolation between items | `home-interactions.spec.ts` | |
+| copy button: clipboard contents, toast text, `is-copied` lifetime, 3s dismiss, single toast node | `clipboard.spec.ts` | needs the Chromium clipboard grant, see below |
+| `mailto:` links: copy + toast, document survives the protocol handoff, one listener | `clipboard.spec.ts` | see below |
+| click sparks: lazy canvas, one canvas, `<body>` parent, primary button only, DPR transform does not compound | `sparks.spec.ts` | |
+| scroll reveal with motion allowed: `.reveal` on every target, `.is-visible` on entry, the 0–240 ms stagger | `reveal.spec.ts` | |
+| scroll reveal under `prefers-reduced-motion: reduce`: **no `.reveal` and no `.is-visible` at all** | `reveal.spec.ts` | tested as the opposite state, not as "no animation" |
+| other behaviours keep working under reduced motion | `reveal.spec.ts` | the click effect is deliberately not gated, as in v1 |
+| `ClientRouter` navigation updates `document.title` | `navigation.spec.ts` | v1's hand-rolled router did not; this is the regression guard |
+| navigation is client-side, not a full reload | `navigation.spec.ts` | a `window` counter that must survive the swap |
+| no double-initialisation after away-and-back: marquee, avatar listener, copy listener, clock interval, reveal classes | `navigation.spec.ts` | the clock test wraps `setInterval`/`clearInterval` and counts live 1 s timers |
+| back-button restores the previous title | `navigation.spec.ts` | |
+| 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, client-side recovery | `not-found.spec.ts` | |
+| axe-core WCAG 2.0/2.1 A+AA on 8 routes | `a11y.spec.ts` | split into a gate and recorded debt, see below |
+| one `h1`, no skipped heading levels, `alt` on every image, accessible names on buttons/links/embeds, one of each landmark, no focus trap | `a11y.spec.ts` | |
+| figure image aspect ratio; banner box reservation; CLS on `/projects` | `rendering.spec.ts` | |
+
+### The clipboard permission
+
+`navigator.clipboard.writeText` rejects with `NotAllowedError` without a
+grant, even on localhost, and the handler's failure branch is silent apart
+from the missing toast — so the tests would fail for the wrong reason.
+`playwright.config.ts` grants `clipboard-read` and `clipboard-write`. Those
+permission names are Chromium-only, which is one of the reasons the suite runs
+a single project.
+
+### The `mailto:` navigation
+
+`initMailtoLinks` ends with `window.location.href = 'mailto:...'`. That cannot
+be intercepted by `page.route`, and if it ever unloaded the document the toast
+assertion would race a dying frame.
+
+Measured over five consecutive clicks: Chromium neither navigates nor unloads
+(there is no registered `mailto:` handler on the runner), `page.url()` is
+unchanged, and a `window` sentinel set before the click survives. The test
+asserts exactly that. The first version of the test used a `framenavigated`
+listener instead and was flaky — not because of the site, but because
+`framenavigated` can deliver a late event from the *preceding* `page.goto`.
+The sentinel is deterministic; the listener was not.
+
+### The a11y sample: 8 routes, not 18
+
+One per template, because a11y defects live in templates:
+
+| route | template |
+|---|---|
+| `/` | `index.astro` — the only page with the avatar/QR widget, the marquees, the accordions and the contribution grid |
+| `/projects` | `projects.astro` — card grid, repo banners |
+| `/blog` | `blog.astro` — the post-card listing |
+| `/resume` | `resume.astro` — the embedded PDF `<object>` |
+| `/analytics` | `analytics.astro` — live stat tiles and language bars |
+| `/support` | `support.astro` — mailto/anchor card grid |
+| `/blog-yavin-stack` | `[post].astro` + `PostLayout` — the longest post, the only one with code blocks and tables |
+| `/404` | `404.astro` — new in v2 |
+
+The other ten posts render through the same `PostLayout`, so scanning them
+would re-scan one template against different prose for ~10 s of CI time. The
+`<h1>` count is checked on all 18 routes by `routes.spec.ts` regardless.
+
+The scans run under `prefers-reduced-motion: reduce` **deliberately**: the
+scroll reveal leaves below-the-fold elements at `opacity: 0`, axe skips
+elements it considers invisible, and a motion-enabled scan would therefore
+quietly not check most of the page.
+
+### Gate vs recorded debt
+
+`a11y.spec.ts` has two axe describe blocks. The **gate** runs every WCAG A/AA
+rule except three and must stay at zero. The three the design system currently
+fails get one `test.fail()` test each, which keeps the real node counts in the
+report and goes red the moment one is fixed. See the findings below.
+
+## What is deliberately not covered, and why
+
+- **SEO metadata** — canonical, Open Graph, Twitter, JSON-LD, sitemap, robots,
+  RSS. A parallel change is rewriting all of it and any assertion here would
+  break on arrival. `<title>` *is* asserted, because it is page content the
+  client-side router has to keep in step, and `noindex` on `/404` is asserted
+  because that page is new in this change. Everything else belongs with the
+  SEO work.
+- **Firefox and WebKit.** The clipboard permission names in
+  `playwright.config.ts` are Chromium-only, and `page.clock`, the
+  `layout-shift` PerformanceObserver and `devicePixelRatio` assertions all
+  behave differently or not at all elsewhere. Cross-browser coverage is worth
+  having, but it is a separate piece of work with its own API-compatibility
+  shims, not a `projects` array entry.
+- **Organic CLS as a gate.** The number moves between 0.0000 and 0.1564 on an
+  unchanged tree depending on machine load, so it is logged, not asserted. The
+  deterministic variant — delay the image past the scroll — *is* gated. See
+  finding 4.
+- **Visual regression / screenshots.** No baselines. Font rasterisation
+  differs between a Windows developer machine and an Ubuntu runner, so
+  pixel baselines would either be generated in CI (and never checked by a
+  human) or permanently red locally.
+- **The spark particle physics.** A canvas of red streaks has no stable
+  observable surface; pixel-comparing it would be a flake machine. The canvas
+  element's existence, parent, count and transform are asserted instead.
+- **The live GitHub data** — the contribution calendar, the stat tiles, the
+  language bars. They depend on two third-party APIs, one of them rate-limited
+  to 60 requests/hour per IP. Testing them properly means stubbing the
+  responses and asserting the render, which is worth doing when those fetches
+  move to build time (as the migration plan intends) and stop being runtime
+  behaviour at all.
+- **The real IST wall clock.** The runner's timezone is arbitrary and
+  `istParts()` derives IST from the local offset, so pinning the expected value
+  against the live clock would mean reimplementing the conversion in the test
+  and asserting it against itself. The shape and the tick are asserted on every
+  route; the exact conversion is pinned at two fixed instants with
+  `page.clock.setFixedTime`.
+- **The WebAudio blip on click.** There is no way to observe it from the page
+  without mocking `AudioContext`, at which point the test asserts the mock.
+- **Mobile emulation beyond viewport size.** `rendering.spec.ts` measures at
+  390 px, but there is no touch-event or device-scale-factor coverage.
+
+## Findings
+
+Everything below was measured on this branch, Chromium, against the built
+site. None of it is fixed here: `src/scripts/**` and `src/styles/**` are
+outside this change's ownership. Each finding has a test, and the ones that are
+genuine defects are marked `test.fail()` so the suite records them without
+going red and turns red when they are fixed.
+
+### 1. The marquee clone is not hidden from assistive technology
+
+`src/scripts/interactions.ts`, `initMarquee`:
+
+```ts
+const clone = track.cloneNode(true) as HTMLElement;
+clone.setAttribute('aria-hidden', 'true');
+Array.from(clone.children).forEach((child) => { track.appendChild(child); });
+```
+
+The `aria-hidden` lands on `clone`, which is then thrown away — only its
+*children* are moved into the original track, and they carry no `aria-hidden`.
+Measured: 24 children in the first marquee track, 0 of them `aria-hidden`. A
+screen reader reads "Python TypeScript JavaScript … Python TypeScript
+JavaScript". v1's bug, faithfully ported.
+
+Fix: set `aria-hidden` on each moved child, or append the clone itself and hide
+that. One line in `src/scripts/interactions.ts`.
+
+Test: `home-interactions.spec.ts` → "the duplicated marquee items are hidden
+from assistive technology" (`test.fail()`).
+
+### 2. Scroll reveal does nothing on any of the 11 blog posts
+
+`reveal.ts` uses v1's selector list verbatim:
+
+```
+.hero-top, .hero-bio, .hero-cards, .social-row, .section-title,
+.marquee, .boxed, .project, .card, .page-head
+```
+
+A blog post's chrome is `.article-head` / `.article-foot` and its body is
+`.figure`, `.alert`, `.code`, `.list`, `.pillar`, `.quote-card`. Not one of
+them is in the list. Measured: **0** elements gain `.reveal` on
+`/blog-yavin-stack`, against 3 on `/blog`.
+
+So the animation simply does not happen on the 11 posts. Not a regression —
+v1 behaved identically — but invisible and surprising. Adding `.article-head`
+to the list is a one-line change in `src/scripts/reveal.ts`.
+
+Test: `reveal.spec.ts` → "FINDING: the 11 blog posts have no reveal targets at
+all" (passing, as a record of the current state).
+
+### 3. `.figure img` is vertically stretched — confirmed, and worse than estimated
+
+`global.css` has no `height: auto` anywhere. `.figure img { width: 100% }`
+overrides the `width` presentational hint from the `width="800"` attribute but
+leaves the `height="411"` hint standing, so the box becomes
+(container width × 411 px).
+
+Measured on `/blog-ipc-closure-bug`, `assets/blog/yavin-welcome.jpg`,
+intrinsic 800×411 (ratio 0.5138):
+
+| viewport | rendered | ratio | vertical stretch |
+|---|---|---|---|
+| 1280 px | 664.0 × 411.0 | 0.6190 | **+20.5 %** |
+| 390 px | 350.0 × 411.0 | 1.1743 | **+128.5 %** |
+
+`getComputedStyle` confirms the mechanism: `width: 664px; height: 411px;
+aspect-ratio: auto 800 / 411` — the width follows the container, the height is
+the content attribute, and the UA's `aspect-ratio` hint has no effect because
+both axes are already definite.
+
+The original estimate was ~14 % based on a 700 px column; the article column is
+actually 664 px, so desktop is 20.5 %. Mobile is far worse: at 390 px the image
+is taller than it is wide.
+
+Census of every figure image on the five posts that have one, at 1280 px:
+
+| post | image | intrinsic | rendered | stretch |
+|---|---|---|---|---|
+| `/blog-introducing-yavin` | `yavin-launch.jpg` | 800×520 | 664×520 | +20.5 % |
+| `/blog-yavin-stack` | `yavin-stack-2.jpg` | 800×412 | 664×412 | +20.5 % |
+| `/blog-yavin-stack` | `yavin-stack-1.jpg` | 1154×834 | 664×834 | **+73.8 %** |
+| `/blog-ipc-closure-bug` | `yavin-welcome.jpg` | 800×411 | 664×411 | +20.5 % |
+| `/blog-multi-provider-mcp` | `yavin-agent-steps.jpg` | 800×507 | 664×507 | +20.5 % |
+| `/blog-multi-provider-mcp` | `yavin-pending-approval.jpg` | 800×424 | 664×424 | +20.5 % |
+
+Every image whose intrinsic width is 800 stretches by the same 20.5 %, because
+the stretch factor is (container width ÷ intrinsic width)⁻¹. The 1154 px-wide
+screenshot is downscaled further and so distorts far more: +73.8 %.
+
+Fix: `height: auto` on `.figure img`. Affects every figure in every post.
+
+Tests: `rendering.spec.ts` → the two "rendered ratio matches the intrinsic
+ratio" tests (`test.fail()`), plus a passing "diagnosis" test that pins the
+mechanism and a passing census across five posts.
+
+### 4. `.banner img` reserves no box — real, and it costs **0.1792 CLS at mobile widths**
+
+The 11 repo-preview images (7 on `/projects`, 4 on `/`) have `loading="lazy"`,
+**no** `width`/`height` attributes and `aspect-ratio: auto`, with
+`.banner { width: 300px }` and `.banner img { width: 100% }`. Measured
+placeholder box: **300 × 24** (the `alt` text's line box), growing to
+**300 × 150** when the image lands — an unreserved **126 px** jump.
+
+Whether that jump *scores* as cumulative layout shift turned out to depend
+entirely on load timing, and establishing that took two passes.
+
+**First pass — organic measurement, inconclusive.** Load the page, scroll
+through it, read CLS. With a deterministic 1280×640 PNG served from memory in
+place of GitHub's OG endpoint, at 0/120/400 ms simulated latency and
+1280/390 px viewports: **0.0000 on fourteen idle runs**, then 0.0032, 0.0518,
+0.0996 and 0.1564 once the full suite was running in parallel and the machine
+was loaded. Chromium's lazy-load lookahead usually fetches these images while
+they are still below the fold, so the growth lands off-screen and scores
+nothing — but not reliably. A gate on a number that moves like that is a coin
+toss, not a test. **Do not read the early all-zero runs as "there is no
+shift".**
+
+**Second pass — deterministic.** Delay the stubbed response past the point
+where the reader has already scrolled the banner into view, so the growth
+necessarily shifts content the viewport can see. That is the real-world case
+(a reader on a slow connection) and it is perfectly reproducible — four runs
+each, then three more to confirm:
+
+| viewport | CLS | runs |
+|---|---|---|
+| 390 px | **0.1792** | 7/7 identical |
+| 1280 px | **0.0000** | 7/7 identical |
+
+The split is the layout, not luck. At 390 px `.banner { width: 100% }` stacks
+the image above the card's text, so growing it pushes everything below it down.
+At 1280 px the banner is a 300 px column beside text that is already taller
+than 150 px, so the growth is absorbed inside the card and moves nothing.
+
+So: **mobile readers get 0.1792 CLS from this, which is above the 0.1 "good"
+threshold; desktop readers get none.** `aspect-ratio: 2 / 1` is the right fix —
+GitHub's OG cards are 1280×640, and `width: 100%` + `aspect-ratio: 2 / 1` at
+300 px wide computes to exactly the 150 px the loaded image settles at, so it
+reserves the correct box and changes nothing once loaded (verified: the loaded
+box is 2:1 to two decimal places). It should take the 390 px number to 0.0000.
+
+Tests: `rendering.spec.ts` → "nothing reserves the banner box" and "the box
+grows by ~126 px when the image arrives" (passing records); "layout shift at
+390 px when a banner loads while it is on screen" (`test.fail()`, the defect);
+the same at 1280 px (passing regression guard); and "measurement: organic CLS
+while scrolling /projects" (logged, not gated — that is the number that moves).
+
+### 5. Colour contrast fails WCAG AA across the whole design system
+
+`axe-core`, WCAG 2.0/2.1 A+AA, reduced motion. Failing node counts:
+
+| route | `color-contrast` |
+|---|---|
+| `/` | 23 |
+| `/projects` | 4 |
+| `/blog` | 44 |
+| `/resume` | 4 |
+| `/analytics` | 12 |
+| `/support` | 4 |
+| `/blog-yavin-stack` | 11 |
+| `/404` | 4 |
+| **total across the sample** | **106** |
+
+The four shared by every inner page — `/404` included — are the chrome:
+`.back-link` at `#666666` on `#0b0d0e` (**3.39:1**, needs 4.5) and the three
+footer spans at `#333333` on `#0b0d0e` (**1.54:1**). The rest are the same two
+or three tokens applied to small text: `--text-dim` `#666666` (3.39:1),
+`--text-muted` `#71767b` (4.24:1), `#333333` (1.54:1). `/blog` is the worst
+because the post-card metadata repeats three failing spans per card.
+
+The 404 page added in this change introduces **no** contrast violations of its
+own — its 4 are the shared chrome, identical to `/support`'s.
+
+This is a design-token decision, not a bug with a mechanical fix: raising
+`--text-dim` and `--text-faintest` changes the look of the site. It needs an
+owner, not a patch.
+
+Test: `a11y.spec.ts` → "axe-core recorded debt › color-contrast"
+(`test.fail()`).
+
+### 6. `nested-interactive`: the avatar widget has a focusable descendant
+
+One node, `/` only. `.avatar-wrap` is `role="button" tabindex="0"` and contains
+the `[data-qr-toggle]` `<button>`, also focusable. A `button` role may not have
+focusable descendants: a screen reader in browse mode cannot reliably reach the
+inner control.
+
+Both controls do work by keyboard today — `a11y.spec.ts` asserts that Enter on
+the wrap flips the avatar and Enter on the toggle opens the QR — so this is a
+correctness-of-semantics problem rather than a dead control. The structural fix
+is to move the QR button out of the `role="button"` wrapper, in
+`src/components/home/Hero.astro`.
+
+Test: `a11y.spec.ts` → "axe-core recorded debt › nested-interactive"
+(`test.fail()`).
+
+### 7. `link-in-text-block`: in-prose links are distinguished by colour alone
+
+Six nodes on `/blog-yavin-stack` (the `.link` class in post bodies).
+`#3b82f6` against surrounding `#b3b3b3` is **1.75:1**, and against `#999999`
+is **1.29:1** — the rule needs 3:1 — and the links carry no underline. So a
+reader who cannot distinguish those hues cannot find the links at all.
+
+Fix: `text-decoration: underline` on `.link` in `global.css`, which also
+satisfies the rule outright regardless of the hue.
+
+Test: `a11y.spec.ts` → "axe-core recorded debt › link-in-text-block"
+(`test.fail()`).
+
+### 8. The shared nav links break on a *nested* unknown path
+
+`src/components/Nav.astro` writes document-relative hrefs (`./projects`,
+`./`). On every real route those resolve correctly, because every route is a
+flat file at the site root — which is why the route sweep passes and why this
+has never mattered.
+
+But the 404 page is served for *any* unmatched path, nested ones included.
+Confirmed on `/a/b/c` (status 404, the site's 404 page): the six nav links
+resolve to `/a/b/`, `/a/b/projects`, `/a/b/blog`, `/a/b/resume`,
+`/a/b/analytics`, `/a/b/support` — all of which 404 again.
+
+The 404 page added in this change works around it by writing its own recovery
+links root-absolute (`/projects`, not `./projects`), which is asserted, so the
+page is not a dead end. The underlying fix is to make the nav hrefs
+root-absolute; `Nav.astro` is outside this change's ownership.
+
+Test: `not-found.spec.ts` → "FINDING: the shared nav links break on a nested
+unknown path" (passing, as a record of the current state) and "a nested unknown
+path also gets the 404, with working recovery links".
+
+### 9. Things that were suspected and turned out fine
+
+Worth recording so nobody re-investigates them:
+
+- **No double-initialisation anywhere.** The `dataset` guards hold. Across two
+  away-and-back round trips the marquee child counts are identical, the avatar
+  flip fires once per click, the copy button performs exactly one clipboard
+  write, and exactly one 1-second interval is live after four navigations.
+- **`ClientRouter` does update `document.title`** on every client-side
+  navigation, including into a blog post and on the back button. The v1
+  regression is gone.
+- **The DPR transform does not compound.** After two viewport resizes the
+  canvas transform is still exactly `[dpr, dpr]`, so the `setTransform` fix for
+  v1's `ctx.scale(dpr, dpr)` bug works.
+- **The footer clock survives a view transition.** The swap replaces the footer
+  node, and the clock keeps ticking because `init` re-queries on
+  `astro:page-load`.
+- **A blog post's second `<footer class="article-foot">` is fine.** It is
+  inside `<article>`, so it is not a `contentinfo` landmark — there is exactly
+  one `contentinfo` per page. The landmark assertions count roles, not tags,
+  for this reason.
+- **The resume PDF embed is named.** It is an `<object class="pdf-frame">`,
+  not an `<iframe>`, and it carries `aria-label="Résumé PDF"`.
+- **No uncaught exceptions on any of the 18 routes**, with third-party network
+  blocked.
+
+## CI
+
+`.github/workflows/e2e.yml`, on pull requests to `main`/`v2` and pushes to
+`v2`. One Ubuntu job, ~3–4 minutes, capped at 10:
+
+1. `npm ci`
+2. restore `~/.cache/ms-playwright`, keyed on the `@playwright/test` version
+   resolved from the lockfile, so the cache turns over exactly when the browser
+   would. On a hit, `playwright install-deps chromium` still runs — the apt
+   packages `--with-deps` installs live outside the cached directory.
+3. `npm run build`, as its own step so a build failure is reported as a build
+   failure with its own log instead of as a `webServer` timeout
+4. assert 18 `.html` files in `dist/` (17 v1 routes + the 404)
+5. `npx playwright test`
+6. upload the HTML report always; upload traces and screenshots on failure only
+   (`trace: 'retain-on-failure'`)
+
+Artefacts are written to `tests/.playwright/` — report and results — which
+`tests/.gitignore` covers.
