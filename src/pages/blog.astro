@@ -7,12 +7,32 @@
  * port stays a provable byte-for-byte copy.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs, collectionPage } from '../lib/schema';
+import { posts, type BlogPost } from '../data/posts';
 
+
+/** Newest first, so the ItemList order matches what a reader sees. */
+// Annotated: `posts` is `as const`, so literal types narrow the `??`
+// fallback to `never`. Widening to the interface restores optionality.
+const postList = ([...posts] as BlogPost[])
+  .sort((a, b) => Date.parse(b.publishedTime ?? '0') - Date.parse(a.publishedTime ?? '0'))
+  .map((post) => ({ name: post.ogTitle ?? post.title, path: `/${post.slug}` }));
 ---
 
 <BaseLayout
   title={'Blog — Salman Ansari'}
   description={'Build notes from Connduit and Yavin — Rust reverse proxy architecture, multi-agent systems, MCP, guardrails and the bugs along the way.'}
+  ogTitle="Blog — Salman Ansari"
+  ogDescription="Build logs and engineering write-ups on Yavin, Connduit and Scarif."
+  jsonLd={[
+    collectionPage(
+      'Blog — Salman Ansari',
+      'Build logs and engineering write-ups on Yavin, Connduit and Scarif.',
+      '/blog',
+      postList,
+    ),
+    breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Blog', path: '/blog' }]),
+  ]}
 >
   <main id="main" class="wrap">
     <div class="page-head">
