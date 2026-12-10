@@ -17,7 +17,15 @@
  * Absolute URLs are built against `Astro.site`, which is pinned to the `www`
  * host because the apex 308s to it: a canonical pointing at a redirect is a
  * canonical a crawler has to resolve before it can trust it.
+ *
+ * The path goes through `servedPath` for the same reason. `build.format:
+ * 'file'` makes `Astro.url.pathname` `/projects.html` at build time, while the
+ * URL the page is served at -- and the one in the sitemap and the feed -- is
+ * `/projects`. Without it every page canonicalises to its own `.html`
+ * duplicate and contradicts the sitemap. See `src/lib/url.ts`.
  */
+import { servedPath } from '../lib/url';
+
 export type OgType = 'website' | 'article' | 'profile';
 
 export interface Props {
@@ -62,7 +70,7 @@ function absolute(path: string): string {
   return new URL(path.replace(/^\.\//, '/'), site).href;
 }
 
-const canonical = new URL(canonicalPath ?? Astro.url.pathname, site).href;
+const canonical = new URL(servedPath(canonicalPath ?? Astro.url.pathname), site).href;
 const imageUrl = absolute(image);
 const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
