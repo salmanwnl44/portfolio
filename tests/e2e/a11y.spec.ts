@@ -22,18 +22,22 @@ import { A11Y_SAMPLE } from '../routes';
  * the whole document is visible to the scanner.
  *
  * The suite separates a *gate* from *recorded debt*. The gate is every WCAG
- * A/AA rule except the three that the design system currently fails, and it
- * must stay at zero. The three failing rules get one `test.fail()` test each,
- * which keeps the real node counts in the report, keeps them from being
- * forgotten, and goes red the moment one is fixed. Measured counts are in
- * docs/testing.md; all three live in src/styles/global.css or in markup
- * outside this change's ownership.
+ * A/AA rule except the one the design system still fails, and it must stay at
+ * zero. That one rule gets a `test.fail()` test, which keeps the real node
+ * counts in the report, keeps them from being forgotten, and goes red the
+ * moment it is fixed. Measured counts are in docs/testing.md.
+ *
+ * It was three. `link-in-text-block` and `nested-interactive` were fixed and
+ * have been folded back into the gate, so the gate now enforces them on every
+ * route in the sample rather than counting them. `color-contrast` is the one
+ * left, and it is not a mechanical fix: it is a design-token decision about
+ * `--text-dim` and `--text-faintest` that changes how the site looks.
  */
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 /** Failing today, each with its own recorded test below. */
-const KNOWN_DEBT = ['color-contrast', 'link-in-text-block', 'nested-interactive'];
+const KNOWN_DEBT = ['color-contrast'];
 
 interface Violation {
   id: string;
@@ -81,12 +85,17 @@ test.describe('axe-core recorded debt', () => {
    *   color-contrast       /  23 | /projects  4 | /blog 44 | /resume  4
    *                        /analytics 12 | /support 4 | /blog-yavin-stack 11
    *                        /404 4
-   *   nested-interactive   /  1   (.avatar-wrap)
-   *   link-in-text-block   /blog-yavin-stack 6
    *
    * The four nodes shared by every inner page, /404 included, are the chrome:
    * `.back-link` at #666666 on #0b0d0e (3.39:1) and the three footer spans at
    * #333333 on #0b0d0e (1.54:1). The 404 page introduces none of its own.
+   *
+   * Fixed and now gated, kept here because the before-numbers are the reason
+   * the fixes matter:
+   *   nested-interactive   /  1 node  (.avatar-wrap held role=button around
+   *                        the QR <button>)
+   *   link-in-text-block   /blog-yavin-stack  6 nodes  (.link at 1.75:1
+   *                        against body text, no underline)
    */
   for (const rule of KNOWN_DEBT) {
     test(`${rule}: no violations anywhere in the sample`, async ({ page }) => {
@@ -213,18 +222,30 @@ test.describe('structural accessibility', () => {
     await page.goto('/');
     await waitForBehaviour(page);
 
+    // The role sits on the inner flip control, not on `.avatar-wrap`, so that
+    // the `button` role has no focusable descendant -- the QR <button> is its
+    // sibling. That is the `nested-interactive` fix, and this is the guard on
+    // it: the role must be here and must *not* be back on the wrapper.
     const wrap = page.locator('[data-avatar]');
-    // It is a div with role=button, so it needs tabindex, a label, and an
-    // aria-expanded that tracks its state.
-    await expect(wrap).toHaveAttribute('role', 'button');
-    await expect(wrap).toHaveAttribute('tabindex', '0');
-    await expect(wrap).toHaveAttribute('aria-label', /.+/);
+    const flip = page.locator('[data-avatar-flip]');
 
-    await wrap.focus();
+    await expect(flip).toHaveCount(1);
+    await expect(wrap).not.toHaveAttribute('role', 'button');
+    await expect(flip).toHaveAttribute('role', 'button');
+    await expect(flip).toHaveAttribute('tabindex', '0');
+    await expect(flip).toHaveAttribute('aria-label', /.+/);
+
+    // Nothing focusable inside the thing carrying the button role.
+    expect(
+      await flip.locator('a[href], button, input, select, textarea, [tabindex]').count(),
+      'focusable descendants of the role=button element',
+    ).toBe(0);
+
+    await flip.focus();
     await page.keyboard.press('Enter');
-    await expect(wrap).toHaveAttribute('aria-expanded', 'true');
+    await expect(flip).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Enter');
-    await expect(wrap).toHaveAttribute('aria-expanded', 'false');
+    await expect(flip).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('the QR toggle is keyboard-operable and relabels itself', async ({ page }) => {

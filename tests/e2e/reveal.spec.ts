@@ -79,32 +79,31 @@ test.describe('scroll reveal (motion allowed)', () => {
     }
   });
 
-  test('FINDING: the 11 blog posts have no reveal targets at all', async ({ page }) => {
+  test('the blog posts have a reveal target', async ({ page }) => {
     /**
-     * Not a bug introduced by the port -- `reveal.ts` uses v1's selector list
-     * verbatim -- but worth having on record, because it is surprising and
-     * invisible.
+     * Regression guard on a one-word fix. v1's target list was `.hero-top,
+     * .hero-bio, .hero-cards, .social-row, .section-title, .marquee, .boxed,
+     * .project, .card, .page-head` -- and a post's chrome is `.article-head` /
+     * `.article-foot`, its body `.figure`, `.alert`, `.code`, `.list`,
+     * `.pillar`, `.quote-card`. Not one of them was in the list, so the
+     * measured count on `/blog-yavin-stack` was **0**, against 3 on `/blog`:
+     * the animation never ran on any of the 11 posts. The port reproduced that
+     * faithfully, which is exactly why it went unnoticed for so long.
      *
-     * The target list is `.hero-top, .hero-bio, .hero-cards, .social-row,
-     * .section-title, .marquee, .boxed, .project, .card, .page-head`. A blog
-     * post's chrome is `.article-head` / `.article-foot` and its body is
-     * `.figure`, `.alert`, `.code`, `.list`, `.pillar`, `.quote-card` -- not
-     * one of which is in the list. Measured: 0 elements on
-     * `/blog-yavin-stack` gain `.reveal`, against 3 on `/blog`.
-     *
-     * So the scroll-reveal animation simply does not happen on any of the 11
-     * posts. Adding `.article-head` to the list would be a one-line change in
-     * src/scripts/reveal.ts, which is outside this change's ownership.
+     * `.article-head` is now in the list (src/scripts/reveal.ts). Deleting it
+     * again turns this red -- it is one token in a long string, and easy to
+     * lose in a reformat.
      */
     await page.goto('/blog-yavin-stack');
     await waitForBehaviour(page);
 
-    // The script ran -- the clock proves it -- and found nothing to mark.
-    expect(await page.locator('.reveal').count(), 'reveal targets in a post').toBe(0);
-    await expect(page.locator('.article-head')).toHaveCount(1);
-    await expect(page.locator('.article-head')).not.toHaveClass(/reveal/);
+    const head = page.locator('.article-head');
+    await expect(head).toHaveCount(1);
+    await expect(head).toHaveClass(/reveal/);
+    expect(await page.locator('.reveal').count(), 'reveal targets in a post').toBeGreaterThan(0);
 
-    // And the content is of course still visible, which is why nobody noticed.
+    // It is above the fold, so the observer has to have let it through.
+    await expect(head).toHaveClass(/is-visible/);
     await expect(page.locator('h1.article-title')).toBeVisible();
   });
 });

@@ -95,26 +95,38 @@ test.describe('skills marquee', () => {
 });
 
 test.describe('avatar flip', () => {
+  /**
+   * The state classes live on `.avatar-wrap` (`[data-avatar]`), which is what
+   * every stylesheet selector keys off. `aria-expanded` lives on the inner
+   * flip control (`[data-avatar-flip]`), which is what carries the button
+   * role. The split is the `nested-interactive` fix; a11y.spec.ts guards the
+   * semantics, these guard that the behaviour survived it.
+   */
   test('clicking the avatar toggles .is-flipped and aria-expanded', async ({ page }) => {
     const wrap = page.locator('[data-avatar]');
+    const flip = page.locator('[data-avatar-flip]');
     await expect(wrap).not.toHaveClass(/is-flipped/);
+    await expect(flip).toHaveAttribute('aria-expanded', 'false');
 
     // Click the front face, not the wrap's centre: the QR toggle button sits
     // in the bottom-right corner and the handler ignores clicks inside it.
     await page.locator('.avatar-front').click();
     await expect(wrap).toHaveClass(/is-flipped/);
-    await expect(wrap).toHaveAttribute('aria-expanded', 'true');
+    await expect(flip).toHaveAttribute('aria-expanded', 'true');
 
     await page.locator('.avatar-back').click();
     await expect(wrap).not.toHaveClass(/is-flipped/);
-    await expect(wrap).toHaveAttribute('aria-expanded', 'false');
+    await expect(flip).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('Enter and Space on the wrap flip it', async ({ page }) => {
+  test('Enter and Space on the flip control flip it', async ({ page }) => {
     const wrap = page.locator('[data-avatar]');
-    await wrap.focus();
-    await expect(wrap).toBeFocused();
+    const flip = page.locator('[data-avatar-flip]');
+    await flip.focus();
+    await expect(flip).toBeFocused();
 
+    // The keydown handler is delegated on the wrapper, so this also covers
+    // the event reaching it from the inner control.
     await page.keyboard.press('Enter');
     await expect(wrap).toHaveClass(/is-flipped/);
 
@@ -122,11 +134,11 @@ test.describe('avatar flip', () => {
     await expect(wrap).not.toHaveClass(/is-flipped/);
   });
 
-  test('Space on the wrap does not scroll the page', async ({ page }) => {
+  test('Space on the flip control does not scroll the page', async ({ page }) => {
     // `preventDefault()` in the keydown handler is the only thing stopping
     // Space from paging the document while the avatar has focus.
     const wrap = page.locator('[data-avatar]');
-    await wrap.focus();
+    await page.locator('[data-avatar-flip]').focus();
     const before = await page.evaluate(() => window.scrollY);
     await page.keyboard.press('Space');
     await expect(wrap).toHaveClass(/is-flipped/);
@@ -153,16 +165,39 @@ test.describe('QR overlay', () => {
     await expect(wrap).not.toHaveClass(/is-flipped/);
   });
 
-  test('clicking the avatar while the QR is open closes the QR instead of flipping', async ({
+  test('activating the avatar while the QR is open closes the QR instead of flipping', async ({
     page,
   }) => {
+    /**
+     * The precedence branch at the top of `toggleFlip`: while `show-qr` is on,
+     * activating the avatar dismisses the QR and returns *without* flipping,
+     * so one gesture never does two things.
+     *
+     * Driven by the keyboard, deliberately. `.qr-face` is `inset: 0` over the
+     * whole 128px wrapper with `pointer-events: auto` while it is open, so
+     * there is no point on the avatar a pointer can reach it at -- a click
+     * anywhere in that box lands on the QR image and is closed by the face's
+     * own handler, which the test above already covers. A pointer click here
+     * would exercise that handler again and never reach `toggleFlip` at all.
+     * Enter goes straight to the keydown listener, which is the branch under
+     * test.
+     */
     const wrap = page.locator('[data-avatar]');
+    const flip = page.locator('[data-avatar-flip]');
+
     await page.locator('[data-qr-toggle]').click();
     await expect(wrap).toHaveClass(/show-qr/);
 
-    await page.locator('.avatar-front').click();
+    await flip.focus();
+    await page.keyboard.press('Enter');
     await expect(wrap).not.toHaveClass(/show-qr/);
     await expect(wrap).not.toHaveClass(/is-flipped/);
+    await expect(flip).toHaveAttribute('aria-expanded', 'false');
+
+    // The gesture was consumed by the dismissal, not queued behind it: the
+    // next one flips, as it would have with no QR open.
+    await page.keyboard.press('Enter');
+    await expect(wrap).toHaveClass(/is-flipped/);
   });
 });
 

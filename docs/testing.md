@@ -36,18 +36,25 @@ built.
 ### Current status
 
 ```
-126 passed (51.1s)
+124 passed (34.4s)
 ```
 
-Three of those 126 are marked `test.fail()` — they assert the *intended*
-behaviour of a known defect, so they pass by failing and go red the moment the
-defect is fixed. They are the three recorded a11y debt rules, findings 5–7.
+**One** of those 124 is marked `test.fail()` — it asserts the *intended*
+behaviour of a known defect, so it passes by failing and goes red the moment
+the defect is fixed. It is the single remaining a11y debt rule, finding 5
+(colour contrast), which is a design-token decision rather than a patch.
 
 It started as six. Findings 1, 3 and 4 were fixed upstream while this branch
 was in flight, and each of their `test.fail()` tests went red on the next CI
-run — which is how the fixes were noticed. Those tests are now ordinary
-assertions guarding the fix. This is the intended life cycle of a `test.fail()`
-here: when it goes red, convert it, never loosen it.
+run — which is how the fixes were noticed. Findings 2, 6, 7 and 8 were then
+fixed here. Every one of those tests is now an ordinary assertion guarding the
+fix. This is the intended life cycle of a `test.fail()` here: when it goes red,
+convert it, never loosen it.
+
+The count fell from 126 to 124 because `link-in-text-block` and
+`nested-interactive` no longer need a debt test each — the gate enforces them
+across the whole sample instead, which is strictly more coverage from fewer
+tests.
 
 Nothing in the suite is skipped, and nothing is quarantined.
 
@@ -139,7 +146,7 @@ shows up as a failing route instead of as silence.
 | prefetching does not navigate, and does not run the prefetched page's scripts | `navigation.spec.ts` | four hovers in a row leave the marquee counts, footer count and `<main>` count unchanged |
 | each load initialises each behaviour exactly once: marquee, avatar listener, copy listener, clock interval, reveal classes | `navigation.spec.ts` | driven through real link clicks; the clock test wraps `setInterval`/`clearInterval` and counts live 1 s timers |
 | back-button restores the previous title, content and live behaviours | `navigation.spec.ts` | |
-| 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, recovery actually leaves the page | `not-found.spec.ts` | also at a *nested* unknown path — see finding 8 |
+| 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, recovery actually leaves the page | `not-found.spec.ts` | also at a *nested* unknown path, where the nav links used to break — finding 8 |
 | axe-core WCAG 2.0/2.1 A+AA on 8 routes | `a11y.spec.ts` | split into a gate and recorded debt, see below |
 | one `h1`, no skipped heading levels, `alt` on every image, accessible names on buttons/links/embeds, one of each landmark, no focus trap | `a11y.spec.ts` | |
 | figure images render at their intrinsic ratio; banner images reserve their box, with no CLS at 390 px or 1280 px | `rendering.spec.ts` | regression guards on two one-line CSS fixes that landed upstream — findings 3 and 4. The CLS tests serve a generated 1280×640 PNG in place of GitHub's OG endpoint, so the number is reproducible |
@@ -194,9 +201,15 @@ quietly not check most of the page.
 ### Gate vs recorded debt
 
 `a11y.spec.ts` has two axe describe blocks. The **gate** runs every WCAG A/AA
-rule except three and must stay at zero. The three the design system currently
-fails get one `test.fail()` test each, which keeps the real node counts in the
-report and goes red the moment one is fixed. See the findings below.
+rule except one and must stay at zero. The one rule the design system still
+fails gets a `test.fail()` test, which keeps the real node counts in the report
+and goes red the moment it is fixed. See the findings below.
+
+It was three. `link-in-text-block` and `nested-interactive` were fixed and have
+been **folded back into the gate**, so they are now enforced on all eight
+sample routes rather than counted on the ones that happened to fail. Moving a
+rule from the debt block to the gate is the end state every entry here is
+aiming at; `color-contrast` is the only one not there yet.
 
 ## What is deliberately not covered, and why
 
@@ -244,21 +257,25 @@ report and goes red the moment one is fixed. See the findings below.
 
 ## Findings
 
-Everything below was measured on this branch, Chromium, against the built
-site, after merging `v2`. Nothing is fixed here: `src/scripts/**`,
-`src/styles/**` and `src/components/**` are outside this change's ownership.
+Everything below was measured on this branch, Chromium, against the built site,
+after merging `v2`.
 
-**Three of the nine were fixed upstream while this branch was in flight** —
-findings 1, 3 and 4 — so their tests are now regression guards rather than
-complaints. That is the suite doing its job: each one went red the moment the
-defect was fixed, which is how the fix was noticed at all. The before-numbers
-are kept with each, because every one of the three fixes is a line or two that
-is easy to lose again, and a guard without the cost of losing it recorded is
-just an assertion nobody will dare delete.
+**Eight of the nine are fixed.** Findings 1, 3 and 4 were fixed upstream while
+this branch was in flight — each went red the moment the defect was fixed,
+which is how the fix was noticed at all. Findings 2, 6, 7 and 8 were fixed
+here, in `src/scripts/reveal.ts`, `src/components/home/Hero.astro`,
+`src/styles/global.css` and `src/components/Nav.astro`.
 
-The remaining six are live. They are marked `test.fail()`, so the suite records
-them without going red and turns red when they are fixed — at which point the
-right move is to convert the test, as findings 1, 3 and 4 show.
+The before-numbers are kept with every entry, because most of these fixes are a
+line or two that is easy to lose again, and a guard without the cost of losing
+it recorded is just an assertion nobody will dare delete.
+
+**Finding 5 is the one left.** It is marked `test.fail()`, so the suite records
+it without going red and turns red when it is fixed — at which point the right
+move is to convert the test, as the other eight now show. It is still open
+because it is the only one of the nine that is not a defect with a mechanical
+fix: it is a decision about what the site looks like, and that belongs to the
+owner.
 
 ### 1. The marquee clone was not hidden from assistive technology — fixed
 
@@ -289,7 +306,7 @@ hidden, so neither mistake can come back.
 Test: `home-interactions.spec.ts` → "the duplicated marquee items are hidden
 from assistive technology".
 
-### 2. Scroll reveal does nothing on any of the 11 blog posts
+### 2. Scroll reveal did nothing on any of the 11 blog posts — fixed
 
 `reveal.ts` uses v1's selector list verbatim:
 
@@ -303,12 +320,20 @@ A blog post's chrome is `.article-head` / `.article-foot` and its body is
 them is in the list. Measured: **0** elements gain `.reveal` on
 `/blog-yavin-stack`, against 3 on `/blog`.
 
-So the animation simply does not happen on the 11 posts. Not a regression —
-v1 behaved identically — but invisible and surprising. Adding `.article-head`
-to the list is a one-line change in `src/scripts/reveal.ts`.
+So the animation never once happened on the 11 posts. Not a regression — v1
+behaved identically — but invisible and surprising, and the port reproducing it
+faithfully is exactly why it went unnoticed for so long.
 
-Test: `reveal.spec.ts` → "FINDING: the 11 blog posts have no reveal targets at
-all" (passing, as a record of the current state).
+**Fixed:** `.article-head` is in the list in `src/scripts/reveal.ts`. A post's
+chrome now reveals the way `.page-head` does on every other inner page, with
+the same stagger. The body blocks (`.figure`, `.alert`, `.code`, `.list`,
+`.pillar`, `.quote-card`) were left out on purpose: staggering every block of a
+3,000-word post is a visual decision, not a defect, and v1 never did it.
+
+Test: `reveal.spec.ts` → "the blog posts have a reveal target", now a
+regression guard. It checks `.is-visible` as well as `.reveal`, so a target
+that is marked but never observed still fails. `.article-head` is one token in
+a long selector string and easy to lose in a reformat.
 
 ### 3. `.figure img` was vertically stretched — fixed, and here is what it cost
 
@@ -417,7 +442,7 @@ move when the image arrives", and "no layout shift at 390px / 1280px when a
 banner loads while it is on screen" (all passing regression guards on that one
 declaration), plus "measurement: organic CLS" (logged, not gated).
 
-### 5. Colour contrast fails WCAG AA across the whole design system
+### 5. Colour contrast fails WCAG AA across the whole design system — open, needs a decision
 
 `axe-core`, WCAG 2.0/2.1 A+AA, reduced motion. Failing node counts:
 
@@ -445,41 +470,106 @@ own — its 4 are the shared chrome, identical to `/support`'s.
 
 This is a design-token decision, not a bug with a mechanical fix: raising
 `--text-dim` and `--text-faintest` changes the look of the site. It needs an
-owner, not a patch.
+owner, not a patch. **It is the only one of the nine findings still open**, and
+the only one that was never a candidate for a quiet fix — the other eight were
+each a line or two that nobody would argue about, which is precisely why they
+could be fixed and this one cannot.
+
+Three ways out, in rough order of how little they disturb the design:
+
+1. Raise `--text-dim` from `#666666` to about `#8b8b8b` and replace the bare
+   `#333333` footer spans with `--text-muted` — clears the 106 nodes, and the
+   dim text gets perceptibly lighter.
+2. Raise only the chrome — `.back-link` and the three footer spans — which
+   clears the 4 nodes shared by every inner page, about 32 of the 106, and
+   leaves the post-card metadata failing.
+3. Accept it and keep the `test.fail()` as the record. Defensible for a
+   personal site, and the reason this is written down rather than silently
+   disabled.
 
 Test: `a11y.spec.ts` → "axe-core recorded debt › color-contrast"
 (`test.fail()`).
 
-### 6. `nested-interactive`: the avatar widget has a focusable descendant
+### 6. `nested-interactive`: the avatar widget had a focusable descendant — fixed
 
 One node, `/` only. `.avatar-wrap` is `role="button" tabindex="0"` and contains
 the `[data-qr-toggle]` `<button>`, also focusable. A `button` role may not have
 focusable descendants: a screen reader in browse mode cannot reliably reach the
 inner control.
 
-Both controls do work by keyboard today — `a11y.spec.ts` asserts that Enter on
-the wrap flips the avatar and Enter on the toggle opens the QR — so this is a
-correctness-of-semantics problem rather than a dead control. The structural fix
-is to move the QR button out of the `role="button"` wrapper, in
-`src/components/home/Hero.astro`.
+Both controls did work by keyboard — `a11y.spec.ts` asserted that Enter on the
+wrap flipped the avatar and Enter on the toggle opened the QR — so this was a
+correctness-of-semantics problem rather than a dead control.
 
-Test: `a11y.spec.ts` → "axe-core recorded debt › nested-interactive"
-(`test.fail()`).
+**Fixed** in `src/components/home/Hero.astro`, by splitting the wrapper in two
+rather than moving the QR button somewhere it would have to be repositioned:
 
-### 7. `link-in-text-block`: in-prose links are distinguished by colour alone
+- `.avatar-wrap` keeps `data-avatar`, its 128 px box and its `is-flipped` /
+  `show-qr` classes, so all four stylesheet selectors that key off it and the
+  click delegation in `interactions.ts` are untouched.
+- a new inner `[data-avatar-flip]` wraps *only* the card and takes the
+  `role="button"`, the `tabindex`, the label and the `aria-expanded`. It
+  contains nothing focusable; the QR `<button>` is now its sibling.
+
+Two things had to be checked rather than assumed, because an extra element in
+a 3D transform chain is not free:
+
+- **`perspective` had to move with it.** A perspective applies to a child's
+  transform, not a grandchild's, so leaving `perspective: 900px` on
+  `.avatar-wrap` would have flattened the flip into an orthographic squash.
+  It is on `.avatar-flip` now. Measured by freezing the card at
+  `rotateY(45deg)` and reading the front face's box: **90.74 × 134.78 px on
+  both the old and new markup**, against the 90.51 × 128.00 px it would be
+  with no perspective at all. Identical, and demonstrably not flattened.
+- **The hit stack is unchanged.** `document.elementsFromPoint` at the avatar's
+  centre with the QR open returns the same elements in the same order, plus the
+  one new wrapper level, and a real click there produces the same outcome
+  (`show-qr` cleared, no flip). What *did* change is that Playwright's
+  hit-target check now refuses to click `.avatar-front` through the overlay,
+  which turned out to be useful — see the QR precedence test below.
+
+Test: `a11y.spec.ts` → "the avatar widget is operable and labelled", now
+asserting that the role is on the inner control, is **not** back on the
+wrapper, and that the element carrying it has zero focusable descendants —
+which is the invariant the axe rule is really about. `nested-interactive`
+itself is back in the gate, so it is enforced on all eight sample routes.
+
+The QR precedence test moved to the keyboard as part of this. `.qr-face` is
+`inset: 0` over the whole wrapper with `pointer-events: auto` while open, so
+there is no point a pointer can reach the avatar at — a click anywhere in that
+box lands on the QR image and is closed by the face's own handler. The old
+pointer-driven test therefore never reached `toggleFlip`'s precedence branch at
+all; it passed by exercising a different handler. Enter goes straight to the
+keydown listener, which is the branch that was supposed to be under test.
+
+### 7. `link-in-text-block`: in-prose links were distinguished by colour alone — fixed
 
 Six nodes on `/blog-yavin-stack` (the `.link` class in post bodies).
 `#3b82f6` against surrounding `#b3b3b3` is **1.75:1**, and against `#999999`
 is **1.29:1** — the rule needs 3:1 — and the links carry no underline. So a
 reader who cannot distinguish those hues cannot find the links at all.
 
-Fix: `text-decoration: underline` on `.link` in `global.css`, which also
-satisfies the rule outright regardless of the hue.
+**Fixed:** `.article a.link` carries a real `text-decoration: underline`
+(1 px, 2 px offset) in `global.css`, which satisfies the rule outright
+regardless of the hue.
 
-Test: `a11y.spec.ts` → "axe-core recorded debt › link-in-text-block"
-(`test.fail()`).
+This **replaces** v1's transparent-border-to-`currentColor` hover trick rather
+than adding to it — the two together draw a double rule on hover. Hover now
+brightens the colour, underline included, which is the same affordance v1 was
+reaching for.
 
-### 8. The shared nav links break on a *nested* unknown path
+It is a deliberate departure from pixel fidelity, and the only one in this
+change: in-prose links in the 11 posts are visibly underlined where v1 showed
+them in bare blue. Recorded here rather than waved through, per rule 3 of the
+migration plan — where a fix and fidelity conflict, the conflict gets written
+down. Unlike finding 5 this one is not a whole-site look decision; it is six
+nodes of body prose, and the alternative is links a colour-blind reader cannot
+locate.
+
+Test: `link-in-text-block` is back in the gate, enforced on all eight sample
+routes rather than counted on `/blog-yavin-stack`.
+
+### 8. The shared nav links broke on a *nested* unknown path — fixed
 
 `src/components/Nav.astro` writes document-relative hrefs (`./projects`,
 `./`). On every real route those resolve correctly, because every route is a
@@ -491,14 +581,27 @@ Confirmed on `/a/b/c` (status 404, the site's 404 page): the six nav links
 resolve to `/a/b/`, `/a/b/projects`, `/a/b/blog`, `/a/b/resume`,
 `/a/b/analytics`, `/a/b/support` — all of which 404 again.
 
-The 404 page added in this change works around it by writing its own recovery
-links root-absolute (`/projects`, not `./projects`), which is asserted, so the
-page is not a dead end. The underlying fix is to make the nav hrefs
-root-absolute; `Nav.astro` is outside this change's ownership.
+So the nav was a dead end on the one page whose whole job is to be a way out.
+The 404 page itself always wrote its own recovery links root-absolute
+(`/projects`, not `./projects`), so the page was never *entirely* a dead end —
+but its nav was.
 
-Test: `not-found.spec.ts` → "FINDING: the shared nav links break on a nested
-unknown path" (passing, as a record of the current state) and "a nested unknown
-path also gets the 404, with working recovery links".
+**Fixed:** the six hrefs in `src/components/Nav.astro` are root-absolute. The
+site is served from the domain root (`build.format: 'file'`, `trailingSlash:
+'never'`, Vercel `cleanUrls`), so on every real route the resolved URL is
+byte-identical to v1's — the only paths whose behaviour changes are the ones
+that were broken.
+
+Scoped to the nav on purpose. The same `./` form appears throughout the ported
+page bodies and the 11 post documents, and it is harmless there: those blocks
+only ever render on flat routes at the site root. The nav is the one piece of
+chrome that also renders on the 404, which is served for arbitrary paths. The
+footer has no links at all.
+
+Test: `not-found.spec.ts` → "the shared nav links still point at the root from
+a nested unknown path", now a regression guard that compares the resolved
+pathnames against `TOP_LEVEL_ROUTES` **and** fetches each one to assert a 200 —
+so a link that is merely well-formed is not enough.
 
 ### 9. Things that were suspected and turned out fine
 
@@ -558,8 +661,11 @@ of the change.
 
 ## CI
 
-`.github/workflows/e2e.yml`, on pull requests to `main`/`v2` and pushes to
-`v2`. One Ubuntu job, ~3–4 minutes, capped at 10:
+`.github/workflows/e2e.yml`, on pull requests to `main` or any `v2**` branch
+and pushes to any `v2**` branch. The glob, rather than a bare `v2`, is so that
+a PR stacked on a migration branch is checked as well -- a fix on top of an
+open PR's branch would otherwise get no checks at all. One Ubuntu job,
+~3–4 minutes, capped at 10:
 
 1. `npm ci`
 2. restore `~/.cache/ms-playwright`, keyed on the `@playwright/test` version

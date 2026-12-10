@@ -43,20 +43,22 @@ test.describe('404', () => {
     await expect(page.locator('a.back-link')).toHaveAttribute('href', '/');
   });
 
-  test('FINDING: the shared nav links break on a nested unknown path', async ({ page }) => {
+  test('the shared nav links still point at the root from a nested unknown path', async ({
+    page,
+  }) => {
     /**
-     * `src/components/Nav.astro` writes document-relative hrefs (`./projects`,
-     * `./`). On every real route those resolve correctly, because every route
-     * is a flat file at the site root -- which is why the route sweep in
-     * routes.spec.ts passes. But the 404 page is served for *any* unmatched
-     * path, including nested ones, and there `./projects` resolves against the
-     * directory, not the root.
+     * Regression guard. v1's `Nav.astro` wrote document-relative hrefs
+     * (`./projects`, `./`). On every real route those resolve correctly,
+     * because every route is a flat file at the site root -- which is why the
+     * route sweep in routes.spec.ts passed and why this never showed up. But
+     * the 404 page is served for *any* unmatched path, nested ones included,
+     * and there `./projects` resolves against the directory. Measured on
+     * `/a/b/c`, the six links pointed at `/a/b/`, `/a/b/projects`,
+     * `/a/b/blog`, `/a/b/resume`, `/a/b/analytics` and `/a/b/support` -- every
+     * one of which 404s again, so the nav was a dead end on the single page
+     * whose job is to be a way out.
      *
-     * Recorded rather than fixed: Nav.astro is outside this change's
-     * ownership, and the 404 page works around it by using root-absolute
-     * hrefs for its own recovery links (asserted above). The fix is to make
-     * the nav hrefs root-absolute, which is also what every other page would
-     * prefer.
+     * The hrefs are root-absolute now. Reverting one to `./` turns this red.
      */
     await page.goto('/a/b/c');
 
@@ -64,15 +66,15 @@ test.describe('404', () => {
       .locator('.nav-link')
       .evaluateAll((nodes) => nodes.map((n) => new URL((n as HTMLAnchorElement).href).pathname));
 
-    // What it should be, and is not.
-    expect(navHrefs, 'nav links from a nested 404 resolve against /a/b/, not /').toEqual([
-      '/a/b/',
-      '/a/b/projects',
-      '/a/b/blog',
-      '/a/b/resume',
-      '/a/b/analytics',
-      '/a/b/support',
-    ]);
+    expect(navHrefs, 'nav links from a nested 404 resolve against the root').toEqual(
+      TOP_LEVEL_ROUTES.map((r) => r.path),
+    );
+
+    // And they are not merely well-formed -- they actually serve.
+    for (const href of navHrefs) {
+      const res = await page.request.get(href);
+      expect(res.status(), `${href} from a nested 404`).toBe(200);
+    }
   });
 
   test('it is reachable directly at /404', async ({ page }) => {
