@@ -13,19 +13,43 @@ import real from '../../assets/portrait-real.jpg';
 
 <section class="hero">
   <div class="hero-top">
-    <div class="avatar-wrap" data-avatar role="button" tabindex="0" aria-label="Click photo to flip">
-      <div class="avatar-card">
-        <div class="avatar-face avatar-front">
-          <Avatar
-            src={anime}
-            alt="Anime portrait of Salman Ansari"
-            size={128}
-            class="avatar"
-            priority
-          />
-        </div>
-        <div class="avatar-face avatar-back">
-          <Avatar src={real} alt="Real portrait of Salman Ansari" size={128} class="avatar" />
+    {/*
+      The flip control is an inner element, not `.avatar-wrap` itself. In v1
+      the wrapper carried `role="button" tabindex="0"` *and* contained the QR
+      `<button>`, which axe flags as `nested-interactive`: a `button` role may
+      not have focusable descendants, so a screen reader in browse mode cannot
+      reliably reach the inner control. Both controls did work by keyboard, so
+      this is semantics rather than a dead control -- docs/testing.md,
+      finding 6.
+
+      `.avatar-wrap` keeps `data-avatar`, its box and its `is-flipped` /
+      `show-qr` classes, so every stylesheet selector and the click delegation
+      in interactions.ts are untouched. `[data-avatar-flip]` wraps only the
+      card, which holds nothing focusable, and takes the role, the tabindex,
+      the label and the `aria-expanded` the script maintains.
+    */}
+    <div class="avatar-wrap" data-avatar>
+      <div
+        class="avatar-flip"
+        data-avatar-flip
+        role="button"
+        tabindex="0"
+        aria-label="Click photo to flip"
+        aria-expanded="false"
+      >
+        <div class="avatar-card">
+          <div class="avatar-face avatar-front">
+            <Avatar
+              src={anime}
+              alt="Anime portrait of Salman Ansari"
+              size={128}
+              class="avatar"
+              priority
+            />
+          </div>
+          <div class="avatar-face avatar-back">
+            <Avatar src={real} alt="Real portrait of Salman Ansari" size={128} class="avatar" />
+          </div>
         </div>
       </div>
       <div class="qr-face">

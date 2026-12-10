@@ -32,13 +32,20 @@ function initAvatarFlip(): void {
     if (wrap.dataset.flipInited) return;
     wrap.dataset.flipInited = 'true';
 
+    // The state classes stay on the wrapper, which every stylesheet selector
+    // keys off, but `role="button"` and so `aria-expanded` now live on the
+    // inner flip control -- see Hero.astro and docs/testing.md, finding 6.
+    // Falling back to the wrapper keeps this working on any markup that still
+    // carries the role on `[data-avatar]` itself.
+    const control = wrap.querySelector<HTMLElement>('[data-avatar-flip]') ?? wrap;
+
     const toggleFlip = (): void => {
       if (wrap.classList.contains('show-qr')) {
         wrap.classList.remove('show-qr');
         return;
       }
       const flipped = wrap.classList.toggle('is-flipped');
-      wrap.setAttribute('aria-expanded', flipped ? 'true' : 'false');
+      control.setAttribute('aria-expanded', flipped ? 'true' : 'false');
     };
 
     wrap.addEventListener('click', (e) => {
