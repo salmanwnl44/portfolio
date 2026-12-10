@@ -9,12 +9,24 @@ import { ALL_ROUTES, TOP_LEVEL_ROUTES, POST_SLUGS } from '../routes';
  * the same title. These tests exist to make a renamed file or a "tidied"
  * /blog/ prefix impossible to land quietly.
  *
- * No SEO metadata is asserted anywhere in this suite (canonical, Open Graph,
- * Twitter, JSON-LD, sitemap, robots, RSS) -- that is the SEO component's
- * business and is covered by its own change. `<title>` is asserted, because it
- * is page content, and because v1's router losing track of it is the specific
- * regression this port had to avoid. The one exception is `noindex` on `/404`,
- * asserted in not-found.spec.ts, because that page is new here.
+ * Almost no SEO metadata is asserted here (Open Graph beyond `og:url`,
+ * Twitter, JSON-LD, robots) -- that is the SEO component's business and is
+ * covered by its own change. `<title>` is asserted, because it is page content
+ * and because v1's router losing track of it is the specific regression this
+ * port had to avoid, and `noindex` on `/404` is asserted in not-found.spec.ts
+ * because that page is new here.
+ *
+ * **The canonical, `og:url` and the sitemap are the exception, and they are
+ * asserted here deliberately.** They are not metadata in the decorative sense:
+ * they are a statement about *which URL this page is*, which makes them part
+ * of the URL contract this file owns rather than part of `<Seo>`'s styling of
+ * it. Leaving them out cost a live defect. `build.format: 'file'` makes
+ * `Astro.url.pathname` `/projects.html` at build time, `<Seo>` built the
+ * canonical straight off it, and every page shipped
+ * `<link rel="canonical" href=".../projects.html">` while the sitemap listed
+ * `.../projects` -- the two contradicting each other, pointing crawlers at the
+ * `.html` duplicate of all 18 routes. Nothing caught it, because each piece
+ * was somebody else's business. See src/lib/url.ts.
  */
 
 test.describe('routes', () => {
@@ -101,6 +113,35 @@ test.describe('routes', () => {
     await skip.press('Enter');
     expect(new URL(page.url()).hash).toBe('#main');
     await expect(page.locator('main#main')).toHaveCount(1);
+  });
+
+  /**
+   * One origin, hard-coded, matching `SITE_URL` in src/lib/schema.ts and
+   * `site` in astro.config.mjs. Deriving it from the page under test would
+   * make the assertion circular -- the whole point is that the *production*
+   * URL is correct while the suite runs against 127.0.0.1.
+   */
+  const SITE = 'https://www.salmanwnl.in';
+
+  for (const route of ALL_ROUTES) {
+    test(`${route.path} canonicalises to itself, without .html`, async ({ page }) => {
+      await page.goto(route.path);
+
+      const expected = new URL(route.path, SITE).href;
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', expected);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', expected);
+    });
+  }
+
+  test('the sitemap lists exactly the canonical URLs, and no .html anywhere', async ({ page }) => {
+    // The defect was not that either side was malformed -- it was that the two
+    // disagreed. So this compares them as sets rather than checking a shape.
+    const xml = await (await page.request.get('/sitemap-0.xml')).text();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+
+    const expected = ALL_ROUTES.map((r) => new URL(r.path, SITE).href).sort();
+    expect(locs).toEqual(expected);
+    expect(locs.filter((u) => u.endsWith('.html')), 'no .html in the sitemap').toEqual([]);
   });
 
   test('every page carries the footer, and only the home page has the 12-hour clock', async ({ page }) => {

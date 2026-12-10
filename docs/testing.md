@@ -36,10 +36,10 @@ built.
 ### Current status
 
 ```
-124 passed (34.4s)
+142 passed (30.1s)
 ```
 
-**One** of those 124 is marked `test.fail()` — it asserts the *intended*
+**One** of those 142 is marked `test.fail()` — it asserts the *intended*
 behaviour of a known defect, so it passes by failing and goes red the moment
 the defect is fixed. It is the single remaining a11y debt rule, finding 5
 (colour contrast), which is a design-token decision rather than a patch.
@@ -51,10 +51,10 @@ fixed here. Every one of those tests is now an ordinary assertion guarding the
 fix. This is the intended life cycle of a `test.fail()` here: when it goes red,
 convert it, never loosen it.
 
-The count fell from 126 to 124 because `link-in-text-block` and
-`nested-interactive` no longer need a debt test each — the gate enforces them
+The count moved from 126 to 124 when `link-in-text-block` and
+`nested-interactive` stopped needing a debt test each — the gate enforces them
 across the whole sample instead, which is strictly more coverage from fewer
-tests.
+tests — and then to 142 with the canonical and sitemap tests of finding 10.
 
 Nothing in the suite is skipped, and nothing is quarantined.
 
@@ -213,14 +213,21 @@ aiming at; `color-contrast` is the only one not there yet.
 
 ## What is deliberately not covered, and why
 
-- **SEO metadata** — canonical, Open Graph, Twitter, JSON-LD, sitemap, robots,
-  RSS. That is the `<Seo>` component's business and arrived in its own change;
-  assertions here would duplicate its tests and pin its output shape from the
-  outside. Two exceptions: `<title>` *is* asserted, because it is page content
-  and because v1's router losing track of it is the specific regression this
-  port had to avoid; and `noindex` on `/404` is asserted, because that page is
-  new here — as a `/noindex/` substring match, since the exact directive
-  string (`noindex, nofollow`) is `<Seo>`'s to decide.
+- **Most SEO metadata** — Open Graph beyond `og:url`, Twitter, JSON-LD,
+  robots, RSS. That is the `<Seo>` component's business and arrived in its own
+  change; assertions here would duplicate its tests and pin its output shape
+  from the outside. `<title>` *is* asserted, because it is page content and
+  because v1's router losing track of it is the specific regression this port
+  had to avoid; and `noindex` on `/404` is asserted, because that page is new
+  here — as a `/noindex/` substring match, since the exact directive string
+  (`noindex, nofollow`) is `<Seo>`'s to decide.
+
+  **The canonical, `og:url` and the sitemap moved into the gate**, in
+  `routes.spec.ts`, after this exclusion cost a live defect — finding 10. They
+  are not metadata in the decorative sense: they state *which URL this page
+  is*, which is part of the URL contract that file already owns. Everything
+  about how `<Seo>` renders them is still out of scope; only the URL in them
+  is asserted.
 - **Firefox and WebKit.** The clipboard permission names in
   `playwright.config.ts` are Chromium-only, and `page.clock`, the
   `layout-shift` PerformanceObserver and `devicePixelRatio` assertions all
@@ -602,6 +609,55 @@ Test: `not-found.spec.ts` → "the shared nav links still point at the root from
 a nested unknown path", now a regression guard that compares the resolved
 pathnames against `TOP_LEVEL_ROUTES` **and** fetches each one to assert a 200 —
 so a link that is merely well-formed is not enough.
+
+### 10. Canonical and `og:url` pointed at the `.html` duplicate of every route — fixed
+
+Found on the production site **after cutover**, not before it, which is the
+part worth recording.
+
+`astro.config.mjs` sets `build.format: 'file'`, so each route is emitted as
+`projects.html` and `Astro.url.pathname` is `/projects.html` during the build.
+The URL the page is actually served at is `/projects` — Vercel's `cleanUrls`
+plus `trailingSlash: false` — and that is what the sitemap, the feed and every
+internal link use. `Seo.astro` built the canonical straight off the pathname:
+
+```
+GET https://www.salmanwnl.in/projects
+  <link rel="canonical" href="https://www.salmanwnl.in/projects.html">
+  <meta property="og:url"  content="https://www.salmanwnl.in/projects.html">
+
+https://www.salmanwnl.in/sitemap-0.xml
+  <loc>https://www.salmanwnl.in/projects</loc>
+```
+
+All 18 routes, `/` canonicalising to `/index.html`. The sitemap and the feed
+were correct, which made it worse rather than better: a crawler was told
+`/projects` in the sitemap, fetched it, and was then told by the page itself
+that the real URL is `/projects.html`. Two self-consistent halves that
+disagreed. v1 shipped no canonical on 15 of 17 pages, so this was not a
+regression against v1 — it was the *fix* for v1's SEO defect 4 landing
+backwards.
+
+**Fixed** by `src/lib/url.ts`, which is now the one definition of "the URL this
+page is served at". `Seo.astro` normalises through `servedPath` before building
+the absolute URL, and `Nav.astro` — which had its own correct copy of the same
+rule, and is why the nav active state never showed the bug — uses `routeKey`
+from the same file. The duplication was the actual cause: one of the two copies
+existed, so nobody noticed the other was missing.
+
+**Why nothing caught it.** Canonicals were excluded from this suite on the
+grounds that they were `<Seo>`'s business, and `<Seo>`'s own change predated
+`build.format: 'file'` landing in #8. Neither side was wrong about its own
+scope; the defect lived exactly in the seam. That exclusion is now narrowed —
+see "What is deliberately not covered".
+
+Tests: `routes.spec.ts` → one per route, asserting canonical and `og:url`
+equal `SITE + route.path`, plus "the sitemap lists exactly the canonical URLs,
+and no `.html` anywhere", which compares the two **as sets** — because the
+defect was not that either side was malformed, it was that they disagreed. The
+origin is hard-coded rather than read from the page, since the point is that
+the production URL is right while the suite runs against `127.0.0.1`. 18 tests;
+the suite is 142.
 
 ### 9. Things that were suspected and turned out fine
 
