@@ -1,0 +1,113 @@
+<figure class="figure">
+      <img src="./assets/blog/yavin-agent-steps.jpg" alt="The Yavin agent panel mid-run, showing sequential tool calls with per-call timings and a pending write awaiting approval." width="800" height="507" loading="lazy" />
+      <figcaption>The agent loop in the UI — every tool call named, timed and accountable.</figcaption>
+    </figure>
+
+    <p>This is the production-grade layer underneath the agents: what they're allowed to do, what stops them, and what happens when two of them want the same file.</p>
+
+    <h2>Agent architecture</h2>
+    <ul class="list">
+      <li>A <span class="mark-strong">3-tier hierarchy</span>: a Planner (T1) delegating to specialist agents (T2) — Coding, Debug, Refactor, Memory and Git.</li>
+      <li>Agents use <span class="mark">intelligent search/replace diffs</span> instead of full-file rewrites. The LLM outputs <span class="mark">{"edits": [...]}</span> JSON with exact string patches, applied atomically.</li>
+      <li>The <span class="mark">workspace file tree is injected into every agent's system prompt</span>, so agents never create duplicate files for something that already exists.</li>
+    </ul>
+
+    <div class="alert alert-tip">
+      <span class="ico" aria-hidden="true">✓</span>
+      <div>Search/replace patches beat full-file rewrites on every axis that matters: fewer tokens, a reviewable diff, no silent truncation of the parts the model didn't think about, and atomic application.</div>
+    </div>
+
+    <h2>The guardrails layer</h2>
+    <p>Five components, each answering a specific way autonomous agents go wrong:</p>
+
+    <div class="pillar">
+      <h3><span class="num">01</span> AgentLockSystem</h3>
+      <p>A file-level mutex preventing concurrent writes to the same path. Two agents working in parallel is a feature; two agents writing the same file is data loss.</p>
+    </div>
+    <div class="pillar">
+      <h3><span class="num">02</span> TimeoutManager</h3>
+      <p>Auto-releases all locks on timeout and publishes events. A stuck agent must not be able to hold a file hostage forever.</p>
+    </div>
+    <div class="pillar">
+      <h3><span class="num">03</span> RetryExecutor</h3>
+      <p>Exponential backoff, emitting <span class="mark">RETRY_TRIGGERED</span> and <span class="mark">RETRY_EXHAUSTED</span> events so retries are observable rather than invisible.</p>
+    </div>
+    <div class="pillar">
+      <h3><span class="num">04</span> PermissionGuard</h3>
+      <p>Blocks dangerous shell patterns and path traversal attacks before they execute.</p>
+    </div>
+    <div class="pillar">
+      <h3><span class="num">05</span> CapabilityTier</h3>
+      <p><span class="mark">READ_ONLY</span> / <span class="mark">WRITE</span> / <span class="mark">PROACTIVE</span> per-agent tool allowlists, with hard-blocked tools. A Debug agent doesn't need write access to earn its keep.</p>
+    </div>
+
+    <h2>The hook pipeline</h2>
+    <p>Six hook points wrap the entire lifecycle: <span class="mark">BEFORE_TOOL_CALL</span>, <span class="mark">AFTER_TOOL_CALL</span>, <span class="mark">TOOL_RESULT_PERSIST</span>, <span class="mark">BEFORE_LLM_CALL</span>, <span class="mark">AFTER_LLM_CALL</span> and <span class="mark">AGENT_END</span>.</p>
+    <p>Critically, <span class="mark-strong">any hook can veto a tool call before it hits disk</span>. That single property is what makes the whole thing governable — policy lives in one place instead of being re-implemented inside every agent.</p>
+    <p>The same pipeline routes IDE events: file save → lint + test, error → debug agent, git commit → memory agent.</p>
+
+    <h2>Infrastructure</h2>
+    <ul class="list">
+      <li><span class="mark-strong">RunQueue</span> — a per-session <span class="mark">asyncio.Lock</span> plus a global <span class="mark">Semaphore(10)</span> to serialise agent runs and prevent a thundering herd.</li>
+      <li><span class="mark-strong">SessionStore</span> — <span class="mark">aiosqlite</span>-backed persistence for sessions, messages and runs, with indexed queries.</li>
+      <li><span class="mark-strong">ContextEngine</span> — a token-budget-aware sliding window with a compaction strategy, so long sessions degrade gracefully instead of falling off a cliff.</li>
+      <li><span class="mark-strong">StandingOrders</span> — parses <span class="mark">AGENTS.md</span> at the workspace root into autonomous / requires-approval / forbidden rules.</li>
+    </ul>
+
+    <p>That last one is my favourite piece of the design: the rules for what agents may do unattended live in the repository, in version control, reviewable like any other file.</p>
+
+    <h2>In-process MCP servers</h2>
+    <p>File, Terminal, Git, Memory and Search all run <span class="mark">in-process</span> — no subprocess overhead. Every write operation follows the same path:</p>
+
+    <div class="code">
+      <div class="code-head">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>write path</span>
+      </div>
+      <pre>permission check → lock acquire → execute → lock release → hook pipeline</pre>
+    </div>
+
+    <p>One path, every time. No tool gets its own special case, which is exactly why the guardrails can be trusted.</p>
+
+    <h2>Watching it run</h2>
+    <ul class="list">
+      <li>A <span class="mark-strong">real-time debug panel</span> over WebSocket: agent status, a live file lock map, a log feed (info / warning / error / decision) and an event trace.</li>
+      <li><span class="mark">Ctrl+Shift+D</span> toggles it — it connects only when open and stops reconnecting when closed.</li>
+      <li><span class="mark-strong">File context in chat</span>: type <span class="mark">@</span> for a fuzzy file picker across the workspace; tagged files are injected as context blocks into every agent call, with chips showing what's attached and letting you remove them before sending.</li>
+    </ul>
+
+    <h2>The actual hard part</h2>
+    <p>No single feature here was the difficulty. It was making the pieces <span class="mark-strong">composable without coupling</span>:</p>
+    <ul class="list">
+      <li>agents talk to MCP,</li>
+      <li>MCP owns the locks,</li>
+      <li>hooks intercept everything,</li>
+      <li>and the LLM never sees raw file paths it has to guess at.</li>
+    </ul>
+    <p>Each layer knows its own job and nothing about the others' internals. Get that wrong and every new agent means touching five files.</p>
+
+    <div class="alert alert-warn">
+      <span class="ico" aria-hidden="true">!</span>
+      <div>Open issue: a problem in how text is gathered for prompts, which leaves room for prompt injection. Next session's job — and worth stating plainly rather than quietly fixing, because it's the failure mode every tool-using agent shares.</div>
+    </div>
+
+    <h2>Tech</h2>
+    <p>Python asyncio, FastAPI, aiosqlite, React, Electron, and the Anthropic / Gemini / Groq / OpenAI APIs.</p>
+
+    <h2>Resources</h2>
+    <ul class="list">
+      <li><a class="link" href="https://www.linkedin.com/posts/salmanwnl_buildinginpublic-aiengineering-multiagent-share-7451256550259703808-r6ku/" target="_blank" rel="noopener">The original post on LinkedIn</a> — 18 April 2026.</li>
+      <li><a class="link" href="./blog-multi-provider-mcp">Multi-provider agents, MCP, and showing the model think</a> — the tool layer this builds on.</li>
+      <li><a class="link" href="./blog-yavin-stack">The stack behind Yavin</a> — the four agent roles in outline.</li>
+    </ul>
+
+    <div class="tag-row">
+      <span class="post-tag">#BuildingInPublic</span>
+      <span class="post-tag">#AIEngineering</span>
+      <span class="post-tag">#MultiAgent</span>
+    </div>
+
+    <footer class="article-foot">
+      <a class="btn" href="./blog">← All posts</a>
+      <a class="btn" href="https://www.linkedin.com/posts/salmanwnl_buildinginpublic-aiengineering-multiagent-share-7451256550259703808-r6ku/" target="_blank" rel="noopener">Original post ↗</a>
+    </footer>

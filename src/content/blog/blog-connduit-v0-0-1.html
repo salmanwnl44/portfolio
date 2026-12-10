@@ -1,0 +1,140 @@
+<div class="quote-card" style="padding: 24px; border-color: rgba(247, 76, 0, 0.35); background: rgba(247, 76, 0, 0.03); margin-bottom: 30px;">
+      <div class="quote-head">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        <span>CONNDUIT v0.0.1 // REQUEST LIFECYCLE &amp; MODULE BOUNDARIES</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary); overflow-x: auto; padding: 12px 0;">
+        <pre style="margin: 0; color: #f97316;">
+Client (HTTP/1.1)
+  │
+  ▼
+[ Axum Listener ] ──(origin-form check)──▶ 400 bad_request
+  │
+  ▼
+[ routing::RouteTable ] (pure, longest segment-boundary prefix)
+  ├── no match ──────────────────────────▶ 404 route_not_found
+  ├── method not in allowlist ───────────▶ 405 method_not_allowed + Allow
+  │
+  ▼
+[ forwarding::Upstream ] (one shared reqwest::Client, redirects = none)
+  ├── strip hop-by-hop + Connection-nominated headers, append Via
+  ├── prepend origin-only URL (preserves raw path &amp; query byte-for-byte)
+  ├── 10s response-header deadline ──────▶ 504 upstream_timeout / 502 upstream_error
+  │
+  ▼
+Stream response body back to client + 1 redacted tracing event</pre>
+      </div>
+    </div>
+
+    <p>Most reverse proxies start as a 40-line wrapper around an HTTP client and accumulate edge-case patches for years. With <a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">Connduit</a>, I wanted the opposite: a codebase small enough to audit in one sitting, where every failure mode is named, every boundary is enforced by the module graph, and every behavior in <code>v0.0.1</code> traces back to a frozen specification.</p>
+
+    <div class="alert alert-warn">
+      <span class="ico" aria-hidden="true">!</span>
+      <div><strong>Scope of v0.0.1:</strong> This is an experimental developer preview, not a production-hardened gateway. TLS termination, authentication, rate limiting, load balancing, retries, WebSockets, HTTP/2, and hot reload are explicitly excluded from v0.0.1 and tracked on the roadmap.</div>
+    </div>
+
+    <hr class="hero-rule" />
+
+    <h2>1. Dependency Direction and Zero Unsafe Code</h2>
+    <p>Connduit's crate layout follows a strict inward-and-downward dependency rule documented in <code>ARCHITECTURE.md</code> and enforced in <code>src/lib.rs</code>:</p>
+
+    <ul class="list">
+      <li><code>src/main.rs</code> is a thin composition root that parses <code>--config &lt;PATH&gt;</code>, initializes tracing, runs the async runtime, and exits non-zero on startup failure.</li>
+      <li><code>src/lib.rs</code> owns <code>AppState</code>, the Axum HTTP/1.1 listener, and graceful <code>Ctrl+C</code> shutdown.</li>
+      <li><code>src/config/</code> handles strict TOML loading and semantic validation, producing an immutable <code>ValidatedConfig</code> wrapped in an <code>Arc</code>.</li>
+      <li><code>src/routing.rs</code> is completely pure: no I/O, no allocation per lookup, and no method awareness inside prefix matching.</li>
+      <li><code>src/forwarding.rs</code> owns the shared <code>reqwest::Client</code>, header filtering, URI construction, streaming, and the 10-second header deadline.</li>
+      <li><code>src/error.rs</code> defines <code>GatewayError</code> and its fixed JSON mapping.</li>
+    </ul>
+
+    <p>At the crate level, <code>Cargo.toml</code> sets <code>unsafe_code = "forbid"</code>, <code>missing_docs = "warn"</code>, and <code>clippy::all = "warn"</code> (promoted to <code>-D warnings</code> in CI), targeting Rust edition 2024 with an MSRV of <strong>1.85</strong>.</p>
+
+    <hr class="hero-rule" />
+
+    <h2>2. One-Pass Configuration Diagnostics</h2>
+    <p>A common frustration with CLI servers is fixing a config file one error at a time across five restarts. In Connduit, there is no default config path, no environment variable interpolation, and no silent fallback. Unknown fields are rejected via Serde's <code>deny_unknown_fields</code>.</p>
+
+    <p>One deliberate design choice in <code>M01-02</code> was keeping scalar fields as <code>String</code> in the deserialized TOML model rather than parsing directly into <code>SocketAddr</code>, <code>Url</code>, or <code>http::Method</code> during Serde deserialization. Deserializing straight into typed network structs produces opaque Serde errors without a clean field path. Keeping them as strings lets the semantic validator check all 14 rules in one pass and print every violation together:</p>
+
+    <div class="code">
+      <div class="code-head">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Startup diagnostic output</span>
+      </div>
+      <pre><code>connduit: configuration is invalid:
+  version: unsupported version 2; expected 1
+  server.address: invalid socket address "localhost"; expected host:port
+  routes[0].methods: invalid HTTP method "GE T"</code></pre>
+    </div>
+
+    <p>Only after every rule passes does startup freeze the result into <code>ValidatedConfig</code> with typed <code>SocketAddr</code>, origin-only <code>Url</code> (no path, query, credentials, or fragment), and <code>Method</code> values — before the TCP listener ever binds.</p>
+
+    <hr class="hero-rule" />
+
+    <h2>3. Pure Segment-Boundary Routing</h2>
+    <p>Routing in <code>src/routing.rs</code> is built once at startup by sorting routes in descending order of prefix length. Because configuration validation rejects duplicate prefixes, a linear scan over the sorted <code>RouteTable</code> always finds the longest matching prefix first.</p>
+
+    <p>Prefix matching happens on the raw encoded path, case-sensitively, without percent-decoding, and strictly at a <code>/</code> segment boundary:</p>
+
+    <div class="code">
+      <div class="code-head">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>src/routing.rs — matches_prefix</span>
+      </div>
+      <pre><code>pub fn matches_prefix(prefix: &amp;str, path: &amp;str) -&gt; bool {
+    if !path.starts_with('/') {
+        return false;
+    }
+    if prefix == "/" {
+        return true;
+    }
+    if !path.starts_with(prefix) {
+        return false;
+    }
+    if prefix.ends_with('/') {
+        return true;
+    }
+    path.len() == prefix.len() || path.as_bytes().get(prefix.len()) == Some(&amp;b'/')
+}</code></pre>
+    </div>
+
+    <p>That final check ensures <code>/api/users</code> matches <code>/api/users</code> and <code>/api/users/42</code>, but never <code>/api/users-old</code>. Once the longest prefix matches, the route's explicit method allowlist is checked. Neither <code>HEAD</code> nor <code>OPTIONS</code> is implied by <code>GET</code>. If the path matches but the method is disallowed, Connduit returns <code>405 Method Not Allowed</code> with an exact <code>Allow</code> header — never falling back to a shorter prefix.</p>
+
+    <hr class="hero-rule" />
+
+    <h2>4. Origin-Only Forwarding and the Header Deadline</h2>
+    <p>Forwarding is where proxies quietly introduce security bugs or truncate valid streams. In <code>src/forwarding.rs</code>, three invariants protect the hot path:</p>
+
+    <ul class="list">
+      <li><span class="mark-strong">No <code>Url::join</code> path rewriting:</span> <code>Url::join</code> resolves relative dot segments (turning <code>/a/../b</code> into <code>/b</code>). Instead, <code>build_upstream_uri</code> rejects any target that isn't origin-form (including <code>//host/path</code> authority-form), prepends the configured origin's scheme and authority as text, and parses the result as an <code>http::Uri</code> — preserving the raw path and query byte for byte.</li>
+      <li><span class="mark-strong">Hop-by-hop hygiene &amp; redirects disabled:</span> One shared <code>reqwest::Client</code> is built with <code>Policy::none()</code> so a <code>3xx</code> from an upstream is returned to the client rather than followed by the proxy. Standard hop-by-hop headers plus any headers nominated in <code>Connection</code> are stripped in both directions, and <code>Via</code> is appended.</li>
+      <li><span class="mark-strong">Deadline on headers, not the body:</span> Applying a total request timeout in <code>reqwest</code> would kill a healthy, long-lived stream. Instead, <code>Upstream::execute</code> wraps only <code>self.client.execute(request)</code> in a 10-second <code>tokio::time::timeout</code>. Once response headers arrive, the body streams freely in both directions.</li>
+    </ul>
+
+    <hr class="hero-rule" />
+
+    <h2>5. Six Stable Error Codes and Redacted Logs</h2>
+    <p>Every gateway-generated failure maps cleanly to one of six <code>GatewayError</code> variants in <code>src/error.rs</code>, returning <code>{"error":{"code":"...","message":"..."}}</code> with zero internal details (no upstream IP, no file path, no error chain):</p>
+
+    <ul class="list">
+      <li><code>400 bad_request</code> — request target was not origin-form</li>
+      <li><code>404 route_not_found</code> — no configured route matches the path</li>
+      <li><code>405 method_not_allowed</code> — path matched, method did not</li>
+      <li><code>500 internal_error</code> — unexpected failure inside the gateway</li>
+      <li><code>502 upstream_error</code> — upstream failed before sending headers</li>
+      <li><code>504 upstream_timeout</code> — upstream missed the 10-second header deadline</li>
+    </ul>
+
+    <p>Alongside the response, Connduit emits one structured <code>tracing</code> event per request containing the route, method, status, duration, and outcome — with credentials, cookies, and query strings kept out of the log fields.</p>
+
+    <div class="alert alert-tip">
+      <span class="ico" aria-hidden="true">✓</span>
+      <div><strong>What's next:</strong> Read the companion post on how 41 closed issues and 36 merged PRs got this release across the line: <a class="link" href="./blog-connduit-engineering-record">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1 →</a></div>
+    </div>
+
+    <h2>Resources &amp; References</h2>
+    <ul class="list">
+      <li><a class="link" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">GitHub Repository: salmanwnl44/connduit ↗</a></li>
+      <li><a class="link" href="./blog-connduit-engineering-record">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1</a></li>
+      <li><a class="link" href="./projects">Projects Page</a></li>
+    </ul>

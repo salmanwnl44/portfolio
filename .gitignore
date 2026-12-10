@@ -1,4 +1,24 @@
+# OS cruft
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# dependencies
 node_modules/
+
+# Astro build output + generated types
+dist/
+.astro/
+
+# local env / tooling
+.env
+.env.production
+.vercel
+*.log
+
+# Python bytecode from scripts/
+__pycache__/
+*.pyc
+
+# Claude Code agent worktrees and local state
+.claude/

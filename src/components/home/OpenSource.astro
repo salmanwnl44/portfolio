@@ -1,0 +1,89 @@
+---
+/**
+ * Home open-source contributions timeline.
+ *
+ * Markup copied verbatim from v1 index.html (section: OPEN SOURCE),
+ * with the mojibake repaired. Verified against v1 by
+ * scripts/compare_fidelity.py.
+ */
+import Avatar from '../Avatar.astro';
+import openclaw from '../../assets/openclaw.png';
+import roboflow from '../../assets/roboflow.png';
+---
+
+<section class="section" id="open-source">
+  <h2 class="section-title">Open Source</h2>
+  <p class="page-sub" style="margin:-8px 0 16px">Work merged into other people's projects, after maintainer review.
+  </p>
+
+  <div class="boxed">
+    <div class="timeline">
+
+      <article class="exp" data-exp data-open="true">
+        <span class="tl-dot is-active" aria-hidden="true"></span>
+        <button class="exp-head" type="button" data-exp-toggle aria-expanded="true">
+          <span class="exp-logo"><Avatar src={openclaw} alt="OpenClaw logo" size={32} /></span>
+          <span class="exp-main">
+            <span class="exp-company">OpenClaw
+              <span class="ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg></span>
+              <span class="badge badge-active"><span class="b-dot"></span>Active</span>
+            </span>
+            <span class="exp-role">Open Source Contributor</span>
+          </span>
+          <span class="exp-right">
+            <span class="exp-dates">2026 - Now</span>
+            <svg class="exp-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+              stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+        <div class="exp-panel">
+          <div>
+            <ul class="exp-body">
+              <li>Built a messaging integration and tool-calling fixes for OpenClaw, an open-source AI agent
+                platform — accepted after maintainer review.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="exp" data-exp>
+        <span class="tl-dot is-active" aria-hidden="true"></span>
+        <button class="exp-head" type="button" data-exp-toggle aria-expanded="false">
+          <span class="exp-logo"><Avatar src={roboflow} alt="Roboflow logo" size={32} /></span>
+          <span class="exp-main">
+            <span class="exp-company">Roboflow
+              <span class="ext" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg></span>
+              <span class="badge badge-active"><span class="b-dot"></span>Active</span>
+            </span>
+            <span class="exp-role">Open Source Contributor — supervision</span>
+          </span>
+          <span class="exp-right">
+            <span class="exp-dates">2026 - Now</span>
+            <svg class="exp-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+              stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+        <div class="exp-panel">
+          <div>
+            <ul class="exp-body">
+              <li>Documented how to evaluate Hugging Face DETR models in <em>supervision</em> by converting PyTorch
+                DataLoader targets into <em>sv.Detections</em> for mAP and confusion-matrix metrics — revised per
+                maintainer review.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>

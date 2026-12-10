@@ -1,0 +1,44 @@
+---
+/**
+ * 404 page. v1 had none: Vercel served its own generic "404: NOT_FOUND"
+ * shell, with no site chrome, no nav and no way back.
+ *
+ * Reuses the inner-page shell every other secondary page uses
+ * (`.page-head` / `.section-title.slug` / `.page-sub` / `.section` / `.btn`),
+ * so it needs no new CSS.
+ *
+ * `noindex` is the `<Seo>` prop rather than a hand-written `<meta>` in the
+ * `head` slot, so the robots directive stays in one place; `astro.config.mjs`
+ * already filters `/404` out of the sitemap.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title={'404 — Salman Ansari'}
+  description={'That page does not exist. Links to the rest of the site.'}
+  noindex
+>
+  <main id="main" class="wrap">
+    <div class="page-head">
+      <a class="back-link" href="/">← back home</a>
+      <h1 class="section-title slug">/404</h1>
+      <p class="page-sub">
+        That page does not exist. It may have been renamed, or the link that
+        brought you here may be out of date.
+      </p>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">Try one of these</h2>
+      <div class="social-row">
+        <a class="btn" href="/">Home</a>
+        <a class="btn" href="/projects">Projects</a>
+        <a class="btn" href="/blog">Blog</a>
+        <a class="btn" href="/resume">Resume</a>
+        <a class="btn" href="/analytics">Analytics</a>
+        <a class="btn" href="/support">Support</a>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

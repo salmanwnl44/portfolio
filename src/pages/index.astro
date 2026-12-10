@@ -1,0 +1,48 @@
+---
+/**
+ * Home page.
+ *
+ * v1's index.html was a single 786-line document. The eight sections are now
+ * components under src/components/home/, each holding v1's markup verbatim.
+ * Behaviour is opted into explicitly rather than arriving via one global
+ * script: this page needs the marquee/avatar/experience interactions, the
+ * copy-email button and the contribution calendar.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { person, website } from '../lib/schema';
+import Hero from '../components/home/Hero.astro';
+import Skills from '../components/home/Skills.astro';
+import Experience from '../components/home/Experience.astro';
+import OpenSource from '../components/home/OpenSource.astro';
+import Contributions from '../components/home/Contributions.astro';
+import Projects from '../components/home/Projects.astro';
+import BlogTeaser from '../components/home/BlogTeaser.astro';
+import Contact from '../components/home/Contact.astro';
+import Interactions from '../components/behaviour/Interactions.astro';
+import Clipboard from '../components/behaviour/Clipboard.astro';
+import Calendar from '../components/behaviour/Calendar.astro';
+---
+
+<BaseLayout
+  title={'Salman Ansari'}
+  description={'Salman Ansari — MCA student at BIT Mesra building AI and computer-vision software. Creator of Yavin and Scarif. Open-source contributor to OpenClaw and Roboflow supervision.'}
+  ogType="profile"
+  ogTitle="Salman Ansari — AI, computer vision and systems software"
+  ogDescription="Creator of Yavin, Connduit and Scarif. Open-source contributor to OpenClaw and Roboflow supervision."
+  jsonLd={[person(), website()]}
+>
+  <main id="main" class="wrap">
+    <Hero />
+    <Skills />
+    <Experience />
+    <OpenSource />
+    <Contributions />
+    <Projects />
+    <BlogTeaser />
+    <Contact />
+  </main>
+
+  <Interactions />
+  <Clipboard />
+  <Calendar />
+</BaseLayout>

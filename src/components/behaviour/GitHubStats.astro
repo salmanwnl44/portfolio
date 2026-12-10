@@ -1,0 +1,13 @@
+---
+/**
+ * Live GitHub stat tiles and language bars. Analytics.
+ *
+ * Renders no markup: it exists so the behaviour's JavaScript is bundled into
+ * only the pages that include it. v1 shipped all 35 KB of main.js to all 17
+ * pages, including the 12 that need nothing but the footer clock.
+ */
+---
+
+<script>
+  import '../../scripts/github-stats';
+</script>

@@ -1,0 +1,296 @@
+---
+/**
+ * Projects page. Markup copied verbatim from v1 projects.html.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs } from '../lib/schema';
+
+---
+
+<BaseLayout
+  title={'Projects — Salman Ansari'}
+  description={'Every project by Salman Ansari — Connduit, Yavin, Scarif, Scarif AI Database Editor, CV attendance system and more.'}
+  ogTitle="Projects — Salman Ansari"
+  ogDescription="Everything I've built end to end: AI tooling, distributed data services and computer vision."
+  jsonLd={breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Projects', path: '/projects' }])}
+>
+  <main id="main" class="wrap">
+    <div class="page-head">
+      <a class="back-link" href="./">← back home</a>
+      <h1 class="section-title slug">/projects</h1>
+      <p class="page-sub">Everything I've built end to end — AI tooling, distributed data services and computer vision.
+      </p>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">Things I Built</h2>
+      <p class="page-sub" style="margin:-8px 0 16px">My own projects — designed, built and shipped end to end.</p>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/connduit" alt="Connduit repository preview"
+                loading="lazy" />
+              <span class="banner-badge">v0.1.0 released</span>
+              <span class="banner-badge right">297 TESTS · RUST</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">Connduit</h3>
+                <div class="project-actions">
+                  <a class="btn" href="./blog-connduit-v0-1-0">Build notes</a>
+                  <a class="btn" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank"
+                    rel="noopener">Release</a>
+                  <a class="btn" href="https://crates.io/crates/connduit" target="_blank"
+                    rel="noopener">crates.io</a>
+                  <a class="btn" href="https://www.npmjs.com/package/@connduit/connduit" target="_blank"
+                    rel="noopener">npm</a>
+                  <a class="btn" href="https://github.com/salmanwnl44/connduit" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">A small, spec-first HTTP/1.1 reverse proxy and API gateway written in Rust.
+                Accepts HTTP/1.1, routes from a TOML table with RFC 9110/9112 semantics, and streams responses back —
+                now shipped as <strong>v0.1.0</strong> across GitHub Releases, <code>crates.io</code>
+                (<code>connduit 0.1.0</code>), and <code>npm</code> (<code>@connduit/connduit</code>), backed by 297
+                passing tests, 4 fuzz targets, and 12 ADRs.</p>
+              <ul class="project-points">
+                <li><strong>One-pass configuration &amp; CLI (<code>version = 2</code>):</strong> Validates every rule
+                  at startup with field paths and line numbers, plus <code>connduit validate --config &lt;path&gt;</code>
+                  for CI checks without binding a socket.</li>
+                <li><strong>Single-pass path normalization &amp; routing:</strong> Resolves dot segments, preserves
+                  repeated slashes, and refuses <code>%2F</code>, <code>%5C</code>, NUL, and bad percent escapes with
+                  <code>400</code>; exact routes beat longest segment-boundary prefixes, with optional
+                  <code>strip_prefix</code> and explicit method allowlists (<code>405</code> + <code>Allow</code>).</li>
+                <li><strong>Deadlines, capacity &amp; streaming safety:</strong> Five independent timeouts (client
+                  headers, upstream connect, upstream TTFB, read idle, write idle), global and per-upstream in-flight
+                  limits (<code>503</code> + <code>Retry-After</code>), body caps enforced pre-forward and mid-stream
+                  (<code>413</code>), and one stale-connection retry for bodyless requests.</li>
+                <li><strong>Admin surface, errors &amp; observability:</strong> Separate loopback-only admin listener
+                  (<code>/livez</code>, <code>/readyz</code>, <code>/stats</code>), 9 stable JSON error codes,
+                  <code>X-Request-Id</code> correlation, structured JSON logs, and graceful
+                  <code>Ctrl+C</code> / <code>SIGTERM</code> drain where <code>/readyz</code> flips before drain starts.</li>
+                <li><strong>Attested multi-channel release:</strong> Prebuilt archives for Linux x64 (glibc/musl), Linux
+                  ARM64, and macOS ARM64 with <code>SHA256SUMS</code>, a deterministic CycloneDX 1.6 SBOM (131
+                  components), and build provenance attestation via <code>gh attestation verify</code>, plus a
+                  distroless non-root container image.</li>
+              </ul>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">Rust (MSRV 1.85)</span><span class="tech">Axum</span><span
+                  class="tech">Tokio</span><span class="tech">Reqwest</span><span class="tech">Hyper</span><span
+                  class="tech">TOML / Serde</span><span class="tech">Tracing</span><span class="tech">CycloneDX
+                  SBOM</span><span class="tech">GitHub Actions</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/Yavin-Rust-1" alt="Yavin repository preview"
+                loading="lazy" />
+              <span class="banner-badge">58 tests passing</span>
+              <span class="banner-badge right">IN DEVELOPMENT</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">Yavin</h3>
+                <div class="project-actions">
+                  <a class="btn" href="https://github.com/salmanwnl44/Yavin-Rust-1" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">An AI code editor where developers write, test and review code in one place.
+                Suggestions draw on your own codebase rather than generic examples, and every AI change lands in a
+                side-by-side review screen so you stay in control of what gets accepted.</p>
+              <ul class="project-points">
+                <li>Built-in test panel: find, run, stop and inspect tests without leaving the editor.</li>
+                <li>Secure Rust + Tauri execution engine that blocks unsafe commands and any file access outside the
+                  project.</li>
+                <li>Dependable runs: time limits, clean cancellation and crash handling, verified by 58 automated tests.
+                </li>
+              </ul>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">React</span><span class="tech">TypeScript</span><span class="tech">Python</span><span
+                  class="tech">Rust</span><span class="tech">Tauri</span><span class="tech">RAG</span><span
+                  class="tech">Vitest</span><span class="tech">Jest</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/Yavin-v1.2.0"
+                alt="Yavin v1.2.0 repository preview" loading="lazy" />
+              <span class="banner-badge">v1.2.0</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">Yavin v1.2.0</h3>
+                <div class="project-actions">
+                  <a class="btn" href="https://github.com/salmanwnl44/Yavin-v1.2.0" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">The earlier Python-first release of Yavin, where the editor's AI pipeline and
+                retrieval layer were worked out before the Rust rewrite.</p>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">Python</span><span class="tech">JavaScript</span><span class="tech">Rust</span><span
+                  class="tech">RAG</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/yavin-architect"
+                alt="Scarif repository preview" loading="lazy" />
+              <span class="banner-badge">10 nodes</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">Scarif</h3>
+                <div class="project-actions">
+                  <a class="btn" href="https://github.com/salmanwnl44/yavin-architect" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">A database service that spreads data across servers to handle growth — a SQL
+                database split across 10 nodes, each packaged for repeatable deployment.</p>
+              <ul class="project-points">
+                <li>An API layer in front of the cluster, with traffic balanced so no single node becomes a bottleneck.
+                </li>
+                <li>Health alerts that flag node failures early, before users notice.</li>
+              </ul>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">Docker</span><span class="tech">GCP</span><span class="tech">SQL</span><span
+                  class="tech">PostgreSQL</span><span class="tech">Cloud Monitoring</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/Scarif-AI-Database-Editor-v0.1.0"
+                alt="Scarif AI Database Editor repository preview" loading="lazy" />
+              <span class="banner-badge">Live demo</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">Scarif AI Database Editor</h3>
+                <div class="project-actions">
+                  <a class="btn" href="https://scarif-ai-database-editor-v0-1-0.onrender.com/" target="_blank"
+                    rel="noopener">Live</a>
+                  <a class="btn" href="https://github.com/salmanwnl44/Scarif-AI-Database-Editor-v0.1.0" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">An AI-powered database editor that turns natural language into SQL, backed by
+                Google Gemini and Groq. Ask a question, read the generated query, run it against your schema.</p>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">JavaScript</span><span class="tech">Python</span><span
+                  class="tech">Gemini</span><span class="tech">Groq</span><span class="tech">SQL</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">CV Attendance System</h3>
+                <div class="project-actions">
+                  <span class="tech">BIT Mesra · 2024</span>
+                </div>
+              </div>
+              <p class="project-desc">A computer-vision attendance system built during my internship and rolled out to
+                faculty and admin staff, cutting manual tracking time by about 30%. Shaped by requirements gathered
+                directly from senior faculty, with an analytics dashboard for classroom activity and scheduled jobs that
+                process attendance logs automatically.</p>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">Python</span><span class="tech">OpenCV</span><span class="tech">Docker</span><span
+                  class="tech">React</span>
+              </div>
+            </div>
+          </div>
+        </article>
+    </section>
+
+    <section class="section" id="open-source">
+      <h2 class="section-title">Open Source Contributions</h2>
+      <p class="page-sub" style="margin:-8px 0 16px">Not my projects — code and documentation I contributed to other
+        people's repositories, merged after maintainer review.</p>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/roboflow/supervision"
+                alt="Roboflow supervision repository preview" loading="lazy" />
+              <span class="banner-badge">Merged</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">supervision · Roboflow</h3>
+                <span class="chip-oss">contribution</span>
+                <div class="project-actions">
+                  <a class="btn" href="https://github.com/roboflow/supervision" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">Open-source contribution: documented how to evaluate Hugging Face DETR models in
+                supervision by converting PyTorch DataLoader targets into sv.Detections for mAP and confusion-matrix
+                metrics — revised per maintainer review.</p>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">Python</span><span class="tech">PyTorch</span><span class="tech">Hugging
+                  Face</span><span class="tech">Computer Vision</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="project">
+          <div class="project-inner">
+            <div class="banner">
+              <img src="https://opengraph.githubassets.com/1/salmanwnl44/openclaw" alt="OpenClaw repository preview"
+                loading="lazy" />
+              <span class="banner-badge">Merged</span>
+            </div>
+            <div class="project-body">
+              <div class="project-head">
+                <h3 class="project-name">OpenClaw</h3>
+                <span class="chip-oss">contribution</span>
+                <div class="project-actions">
+                  <a class="btn" href="https://github.com/salmanwnl44/openclaw" target="_blank"
+                    rel="noopener">GitHub</a>
+                </div>
+              </div>
+              <p class="project-desc">Open-source contribution: a messaging integration and tool-calling fixes for
+                OpenClaw, an open-source AI agent platform — accepted after maintainer review.</p>
+              <p class="tech-label">Technologies Used:</p>
+              <div class="tech-row">
+                <span class="tech">TypeScript</span><span class="tech">Node.js</span><span class="tech">LLM tool
+                  calling</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+    </section>
+  </main>
+
+</BaseLayout>

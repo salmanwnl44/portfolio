@@ -1,0 +1,237 @@
+---
+/**
+ * Blog index. Markup copied verbatim from v1 blog.html.
+ *
+ * Known follow-up: this listing repeats the post metadata that PR 4 extracts
+ * into src/data/posts.ts. Deduplicating it is a separate change so that this
+ * port stays a provable byte-for-byte copy.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs, collectionPage } from '../lib/schema';
+import { posts, type BlogPost } from '../data/posts';
+
+
+/** Newest first, so the ItemList order matches what a reader sees. */
+// Annotated: `posts` is `as const`, so literal types narrow the `??`
+// fallback to `never`. Widening to the interface restores optionality.
+const postList = ([...posts] as BlogPost[])
+  .sort((a, b) => Date.parse(b.publishedTime ?? '0') - Date.parse(a.publishedTime ?? '0'))
+  .map((post) => ({ name: post.ogTitle ?? post.title, path: `/${post.slug}` }));
+---
+
+<BaseLayout
+  title={'Blog — Salman Ansari'}
+  description={'Build notes from Connduit and Yavin — Rust reverse proxy architecture, multi-agent systems, MCP, guardrails and the bugs along the way.'}
+  ogTitle="Blog — Salman Ansari"
+  ogDescription="Build logs and engineering write-ups on Yavin, Connduit and Scarif."
+  jsonLd={[
+    collectionPage(
+      'Blog — Salman Ansari',
+      'Build logs and engineering write-ups on Yavin, Connduit and Scarif.',
+      '/blog',
+      postList,
+    ),
+    breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Blog', path: '/blog' }]),
+  ]}
+>
+  <main id="main" class="wrap">
+    <div class="page-head">
+      <a class="back-link" href="./">← back home</a>
+      <h1 class="section-title slug">/blog</h1>
+      <p class="page-sub">Build notes from Connduit and Yavin — Rust networking, architecture decisions, AI agent infrastructure, and the bugs worth writing down. Newest first.</p>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">All posts</h2>
+
+      <a class="post-card" href="./blog-connduit-v0-1-0">
+        <div class="post-meta">
+          <span>5 Dec 2026</span>
+          <span class="sep">·</span>
+          <span>11 min read</span>
+          <span class="sep">·</span>
+          <span>deep dive</span>
+        </div>
+        <h3 class="post-title">Shipping Connduit v0.1.0: The Proxy Loop Took a Weekend, the Release Took Three Weeks</h3>
+        <p class="post-excerpt">297 tests, 15 PR checks, 4 release targets, 3 distribution channels (GitHub, crates.io, npm), CycloneDX SBOMs, build provenance, and the six real pipeline failures before v0.1.0 landed.</p>
+        <div class="post-tags">
+          <span class="post-tag">Rust</span>
+          <span class="post-tag">Release Engineering</span>
+          <span class="post-tag">SBOM</span>
+          <span class="post-tag">Connduit</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-connduit-engineering-record">
+        <div class="post-meta">
+          <span>29 Nov 2026</span>
+          <span class="sep">·</span>
+          <span>7 min read</span>
+          <span class="sep">·</span>
+          <span>engineering log</span>
+        </div>
+        <h3 class="post-title">41 Closed Issues, 36 Merged PRs: The Engineering Record Behind Connduit v0.0.1</h3>
+        <p class="post-excerpt">How breaking a Rust reverse proxy into 7 strict milestones (M00–M06) and atomic PRs kept v0.0.1 honest — from a frozen spec pack and MSRV 1.85 CI gates to catching a sneaky Dependabot MSRV trap.</p>
+        <div class="post-tags">
+          <span class="post-tag">Rust</span>
+          <span class="post-tag">CI/CD</span>
+          <span class="post-tag">Spec-First</span>
+          <span class="post-tag">Connduit</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-connduit-v0-0-1">
+        <div class="post-meta">
+          <span>29 Nov 2026</span>
+          <span class="sep">·</span>
+          <span>8 min read</span>
+          <span class="sep">·</span>
+          <span>release note</span>
+        </div>
+        <h3 class="post-title">Shipping Connduit v0.0.1: Building a Spec-First HTTP Reverse Proxy in Rust</h3>
+        <p class="post-excerpt">One HTTP/1.1 listener, 14 startup config rules validated in one pass, pure segment-boundary routing, origin-only streaming forwarding without Url::join rewriting, and six stable JSON error codes.</p>
+        <div class="post-tags">
+          <span class="post-tag">Rust</span>
+          <span class="post-tag">HTTP</span>
+          <span class="post-tag">Axum</span>
+          <span class="post-tag">Reverse Proxy</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-yavin-architect">
+        <div class="post-meta">
+          <span>16 Nov 2026</span>
+          <span class="sep">·</span>
+          <span>14 min read</span>
+          <span class="sep">·</span>
+          <span>deep dive</span>
+        </div>
+        <h3 class="post-title">Designing Yavin Architect: The Verification Harness That Keeps AI Agents From Drifting</h3>
+        <p class="post-excerpt">Autonomous code agents fail silently by hallucinating architectural boundaries and violating contracts. Here is how we engineered Yavin Architect: an append-only cryptographic ledger, single-writer Arbiter, Temporal design sessions, and pure checks.</p>
+        <div class="post-tags">
+          <span class="post-tag">Verification</span>
+          <span class="post-tag">PostgreSQL</span>
+          <span class="post-tag">Temporal</span>
+          <span class="post-tag">Event Sourcing</span>
+          <span class="post-tag">AI Architecture</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-building-it-myself">
+        <div class="post-meta">
+          <span>29 Apr 2026</span>
+          <span class="sep">·</span>
+          <span>4 min read</span>
+          <span class="sep">·</span>
+          <span>reflection</span>
+        </div>
+        <h3 class="post-title">I rebuilt what already existed, and I'd do it again</h3>
+        <p class="post-excerpt">In November 2025 I started building my own IDE on top of Monaco. Months later I found an open-source project that already had most of it. Why that wasn't wasted work — and what changes from here.</p>
+        <div class="post-tags">
+          <span class="post-tag">Monaco</span>
+          <span class="post-tag">Architecture</span>
+          <span class="post-tag">Learning</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-multi-agent-backend">
+        <div class="post-meta">
+          <span>18 Apr 2026</span>
+          <span class="sep">·</span>
+          <span>9 min read</span>
+          <span class="sep">·</span>
+          <span>build log</span>
+        </div>
+        <h3 class="post-title">Building a multi-agent backend from scratch</h3>
+        <p class="post-excerpt">A three-tier agent hierarchy, five guardrail components, a six-point hook pipeline where any hook can veto a tool call, in-process MCP servers and a real-time debug panel. The hard part wasn't any one feature — it was composability without coupling.</p>
+        <div class="post-tags">
+          <span class="post-tag">Multi-agent</span>
+          <span class="post-tag">asyncio</span>
+          <span class="post-tag">Guardrails</span>
+          <span class="post-tag">MCP</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-multi-provider-mcp">
+        <div class="post-meta">
+          <span>12 Apr 2026</span>
+          <span class="sep">·</span>
+          <span>6 min read</span>
+          <span class="sep">·</span>
+          <span>build log</span>
+        </div>
+        <h3 class="post-title">Multi-provider agents, MCP, and showing the model think</h3>
+        <p class="post-excerpt">Groq and local Ollama models running as full agents, a complete MCP client and registry, a stream-safe parser that renders a model's reasoning as a collapsible block, and one file for every system prompt.</p>
+        <div class="post-tags">
+          <span class="post-tag">MCP</span>
+          <span class="post-tag">Groq</span>
+          <span class="post-tag">Ollama</span>
+          <span class="post-tag">LLM</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-ipc-closure-bug">
+        <div class="post-meta">
+          <span>11 Apr 2026</span>
+          <span class="sep">·</span>
+          <span>5 min read</span>
+          <span class="sep">·</span>
+          <span>build log</span>
+        </div>
+        <h3 class="post-title">The closure trap hiding in an IPC handler</h3>
+        <p class="post-excerpt">A day auditing the bridge between the Python daemon, the Electron main process and the React frontend — and the three-line scope bug that made every provider status come back null, silently.</p>
+        <div class="post-tags">
+          <span class="post-tag">Electron</span>
+          <span class="post-tag">IPC</span>
+          <span class="post-tag">Debugging</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-yavin-stack">
+        <div class="post-meta">
+          <span>24 Jan 2026</span>
+          <span class="sep">·</span>
+          <span>7 min read</span>
+          <span class="sep">·</span>
+          <span>launch series</span>
+        </div>
+        <h3 class="post-title">The stack behind Yavin: intelligence as infrastructure</h3>
+        <p class="post-excerpt">Building an AI editor that actually understands code is very different from building a simple AI wrapper. The four agent roles — planning, exploration, coding and validation — the three layers underneath them, and the plain scaffold it all grew out of.</p>
+        <div class="post-tags">
+          <span class="post-tag">Architecture</span>
+          <span class="post-tag">Multi-agent</span>
+          <span class="post-tag">DevTools</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+
+      <a class="post-card" href="./blog-introducing-yavin">
+        <div class="post-meta">
+          <span>23 Jan 2026</span>
+          <span class="sep">·</span>
+          <span>8 min read</span>
+          <span class="sep">·</span>
+          <span>first post</span>
+        </div>
+        <h3 class="post-title">Introducing Yavin: an AI-agentic code editor</h3>
+        <p class="post-excerpt">Autocomplete was a great start. The long version of the launch announcement — what Yavin is, and why each of the four v1.4.0 foundations exists: a Rust indexer that is 50–60× faster, model orchestration, multi-language AST parsing, and the Active Context Engine.</p>
+        <div class="post-tags">
+          <span class="post-tag">AI Agents</span>
+          <span class="post-tag">Rust</span>
+          <span class="post-tag">Developer Tools</span>
+          <span class="post-tag">Launch</span>
+        </div>
+        <span class="post-read">Read the post →</span>
+      </a>
+    </section>
+  </main>
+
+</BaseLayout>
