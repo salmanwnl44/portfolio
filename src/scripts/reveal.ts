@@ -1,15 +1,17 @@
 /**
  * Scroll-reveal for section blocks.
  *
- * v1's selector list, stagger (60ms per element, capped at 5 steps) and
- * observer options are unchanged. Skipped entirely under
+ * v1's stagger (60ms per element, capped at 5 steps) and observer options are
+ * unchanged. The selector list is v1's plus `.article-head`: v1's list named
+ * nothing a blog post contains, so the animation never once ran on any of the
+ * 11 posts -- see docs/testing.md, finding 2. Skipped entirely under
  * `prefers-reduced-motion`, as in v1 -- note that elements then never gain
  * `is-visible`, which the stylesheet accounts for.
  */
 import { onPageLoad, prefersReducedMotion } from './shared';
 
 const TARGETS =
-  '.hero-top, .hero-bio, .hero-cards, .social-row, .section-title, .marquee, .boxed, .project, .card, .page-head';
+  '.hero-top, .hero-bio, .hero-cards, .social-row, .section-title, .marquee, .boxed, .project, .card, .page-head, .article-head';
 
 onPageLoad(() => {
   if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;

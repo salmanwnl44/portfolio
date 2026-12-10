@@ -1,8 +1,8 @@
 ---
 /**
- * Primary navigation. Markup is v1's byte-for-byte; the only change is that
+ * Primary navigation. Markup is v1's byte-for-byte apart from two things:
  * `is-active` is derived from the current URL instead of being hand-edited
- * into 17 separate documents.
+ * into 17 separate documents, and the hrefs are root-absolute (see below).
  *
  * v1's active-link map (verified against every page):
  *   /            -> Home
@@ -13,13 +13,21 @@
  *   /analytics   -> Analytics
  *   /support     -> Support
  */
+//
+// The hrefs are root-absolute, not v1's document-relative `./projects`. v1's
+// form resolves correctly on every real route, because every route is a flat
+// file at the site root -- but the 404 page is served for *any* unmatched
+// path, nested ones included, and there `./projects` resolves against the
+// directory. On /a/b/c the six links pointed at /a/b/projects and friends,
+// all of which 404 again, making the nav a dead end on the one page whose
+// whole job is to be a way out. See docs/testing.md, finding 8.
 const links = [
-  { href: './', label: 'Home', match: '/' },
-  { href: './projects', label: 'Projects', match: '/projects' },
-  { href: './blog', label: 'Blog', match: '/blog' },
-  { href: './resume', label: 'Resume', match: '/resume' },
-  { href: './analytics', label: 'Analytics', match: '/analytics' },
-  { href: './support', label: 'Support', match: '/support' },
+  { href: '/', label: 'Home', match: '/' },
+  { href: '/projects', label: 'Projects', match: '/projects' },
+  { href: '/blog', label: 'Blog', match: '/blog' },
+  { href: '/resume', label: 'Resume', match: '/resume' },
+  { href: '/analytics', label: 'Analytics', match: '/analytics' },
+  { href: '/support', label: 'Support', match: '/support' },
 ] as const;
 
 // Normalise so '/index.html', '/projects/' and '/projects' all compare equal.

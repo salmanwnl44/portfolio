@@ -368,9 +368,20 @@ button {
   flex: none;
   width: 128px;
   height: 128px;
-  perspective: 900px;
   cursor: pointer;
   user-select: none;
+}
+
+/*
+ * The perspective moved here from `.avatar-wrap` when the flip control became
+ * an inner element (docs/testing.md, finding 6). It has to sit on the card's
+ * direct parent: a perspective applies to a child's transform, not a
+ * grandchild's, so leaving it on the wrapper would flatten the flip into an
+ * orthographic squash. `.avatar-flip` is an unstyled block filling the 128px
+ * wrapper, so the box, the layout and the focus ring are unchanged.
+ */
+.avatar-flip {
+  perspective: 900px;
 }
 
 .avatar-card {
@@ -1840,15 +1851,27 @@ a:active {
   color: var(--text-faintest);
 }
 
+/*
+ * In-prose links carry a real underline, where v1 distinguished them by hue
+ * alone: #3b82f6 against #b3b3b3 body text is 1.75:1, well under the 3:1 that
+ * WCAG 1.4.1 asks for, so a reader who cannot separate those hues could not
+ * find the links at all. docs/testing.md, finding 7.
+ *
+ * This replaces v1's transparent-border-to-currentColor hover trick rather
+ * than adding to it -- the two together draw a double rule on hover. Hover
+ * now brightens the colour, underline included, which is the same affordance
+ * v1 was reaching for. A deliberate, documented departure from pixel fidelity.
+ */
 .article a.link {
   color: var(--accent-blue);
-  border-bottom: 1px solid transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
   transition: color var(--duration-fast) ease;
 }
 
 .article a.link:hover {
   color: #60a5fa;
-  border-bottom-color: currentColor;
 }
 
 .mark {
