@@ -19,3 +19,6 @@ dist/
 # Python bytecode from scripts/
 __pycache__/
 *.pyc
+
+# Claude Code agent worktrees and local state
+.claude/
