@@ -21,6 +21,8 @@
 import BaseLayout from './BaseLayout.astro';
 import type { BlogPost } from '../data/posts';
 import { blogPosting, breadcrumbs } from '../lib/schema';
+import Avatar from '../components/Avatar.astro';
+import authorPortrait from '../assets/portrait-anime.jpg';
 
 interface Props {
   post: BlogPost;
@@ -95,12 +97,7 @@ const AUTHOR = {
         <p class="article-desc" set:html={post.descHtml} />
 
         <div class="author">
-          <img
-            src={AUTHOR.image}
-            alt={AUTHOR.name}
-            width={AUTHOR.width}
-            height={AUTHOR.height}
-          />
+          <Avatar src={authorPortrait} alt={AUTHOR.name} size={AUTHOR.width} />
           <div>
             <div class="author-name">{AUTHOR.name}</div>
             <div class="author-meta" set:html={post.authorMetaHtml} />

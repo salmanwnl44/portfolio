@@ -29,6 +29,14 @@ export default defineConfig({
   // gzip recovers anyway.
   compressHTML: false,
 
+  // Replaces the view-transitions router. `hover` fetches the document a
+  // moment before the click lands, which is enough to make an ordinary
+  // navigation feel instant, for ~1 KB instead of the router's 16.7 KB.
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
+
   integrations: [
     mdx(),
     sitemap({
