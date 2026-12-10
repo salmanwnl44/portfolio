@@ -1,22 +1,43 @@
 ---
 /**
- * Placeholder homepage exercising the PR 2 design system (BaseLayout + Nav +
- * Footer + the ported stylesheet). The real ported homepage lands in PR 5.
+ * Home page.
+ *
+ * v1's index.html was a single 786-line document. The eight sections are now
+ * components under src/components/home/, each holding v1's markup verbatim.
+ * Behaviour is opted into explicitly rather than arriving via one global
+ * script: this page needs the marquee/avatar/experience interactions, the
+ * copy-email button and the contribution calendar.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import Skills from '../components/home/Skills.astro';
+import Experience from '../components/home/Experience.astro';
+import OpenSource from '../components/home/OpenSource.astro';
+import Contributions from '../components/home/Contributions.astro';
+import Projects from '../components/home/Projects.astro';
+import BlogTeaser from '../components/home/BlogTeaser.astro';
+import Contact from '../components/home/Contact.astro';
+import Interactions from '../components/behaviour/Interactions.astro';
+import Clipboard from '../components/behaviour/Clipboard.astro';
+import Calendar from '../components/behaviour/Calendar.astro';
 ---
 
 <BaseLayout
-  title="Salman Ansari"
-  description="MCA student at BIT Mesra building AI and computer-vision software."
+  title={'Salman Ansari'}
+  description={'Salman Ansari — MCA student at BIT Mesra building AI and computer-vision software. Creator of Yavin and Scarif. Open-source contributor to OpenClaw and Roboflow supervision.'}
 >
   <main id="main" class="wrap">
-    <section class="section">
-      <h2 class="section-title">Design system — PR 2</h2>
-      <p>
-        Nav, footer, self-hosted fonts and the ported stylesheet are live. Page content
-        lands in PR 5 (static pages) and PR 6 (blog).
-      </p>
-    </section>
+    <Hero />
+    <Skills />
+    <Experience />
+    <OpenSource />
+    <Contributions />
+    <Projects />
+    <BlogTeaser />
+    <Contact />
   </main>
+
+  <Interactions />
+  <Clipboard />
+  <Calendar />
 </BaseLayout>

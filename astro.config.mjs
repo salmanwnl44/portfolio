@@ -22,6 +22,13 @@ export default defineConfig({
     inlineStylesheets: 'auto',
   },
 
+  // Astro's HTML compressor trims whitespace at text-node boundaries, which
+  // silently changes rendered text: v1's `always <span>shipping</span>` became
+  // `always<span>shipping</span>` ("alwaysshipping"), and `</svg> India </li>`
+  // lost the space after the icon. Fidelity beats the few hundred bytes, which
+  // gzip recovers anyway.
+  compressHTML: false,
+
   integrations: [
     mdx(),
     sitemap({

@@ -40,13 +40,14 @@ function isActive(match: string): boolean {
       {
         links.map((link) => (
           <li>
+            {/* The label must touch the tags: v1 has `<a ...>Home</a>` with no
+                surrounding whitespace, and a newline here emits `<a> Home </a>`,
+                which widens the inline box and its underline. */}
             <a
               href={link.href}
               class:list={['nav-link', { 'is-active': isActive(link.match) }]}
               aria-current={isActive(link.match) ? 'page' : undefined}
-            >
-              {link.label}
-            </a>
+            >{link.label}</a>
           </li>
         ))
       }
