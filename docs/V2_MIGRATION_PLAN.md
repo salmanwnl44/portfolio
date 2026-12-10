@@ -4,6 +4,36 @@ Rebuild of `www.salmanwnl.in` from hand-written static HTML onto **Astro 7** (st
 output), preserving the v1 design and URL shape byte-for-byte while removing the
 performance and SEO defects catalogued below.
 
+## Status: complete
+
+**Cut over on 2026-12-10.** `main` serves the Astro build; v1's 17 hand-written
+documents and `assets/` are deleted. All ten PRs landed, plus four follow-ups
+(#9, #11, #12, #14).
+
+Verified against production after the cutover, not just in preview: all 17 v1
+URLs answer 200 at their original paths, `/robots.txt`, `/rss.xml`,
+`/sitemap-index.xml` and `/404` answer, unknown and nested-unknown paths serve
+the 404 page, and every page's `rel="canonical"` and `og:url` equal the URL it
+is served at and agree with all 17 sitemap entries.
+
+Two things are knowingly left:
+
+- **Colour contrast fails WCAG AA** — 106 nodes, v1's palette unchanged, so not
+  a regression. Raising `--text-dim` and `--text-faintest` changes how the site
+  looks, which is an owner decision, not a patch. Three options and the full
+  node census are in `docs/testing.md`, finding 5. The Playwright suite records
+  it with a `test.fail()` that goes red the moment it is fixed.
+- **`scripts/`** — the four Python tools the migration used. Two read v1 files
+  that no longer exist, so they no longer run; kept as the record of how the
+  port was verified.
+
+One defect escaped every gate and was caught on production: canonical and
+`og:url` pointed at the `.html` duplicate of all 18 routes while the sitemap
+listed the clean URLs. It is written up as finding 10 in `docs/testing.md`,
+including why nothing caught it — it lived in the seam between two changes that
+were each correct about their own scope. Fixed in #14, and the test exclusion
+that hid it is now narrowed.
+
 ## Rules of engagement
 
 1. **`main` is never touched until cutover.** Every PR targets the long-lived `v2`
@@ -74,20 +104,27 @@ Vercel's `cleanUrls`, and every `/blog-*` slug is preserved verbatim.
 
 ## PR sequence
 
-| PR | Branch | Scope | Gate |
-|----|--------|-------|------|
-| 1 | `v2-01-scaffold` | Astro + TS toolchain, Vercel build config, CI, this document | CI green; preview deploys |
-| 2 | `v2-02-design-system` | `styles.css` ported, fonts self-hosted, `BaseLayout`/`Nav`/`Footer` | Nav + footer match v1 |
-| 3 | `v2-03-islands` | `main.js` → per-page TS modules; SPA router → `ClientRouter`; dead code removed | Per-page JS measured |
-| 4 | `v2-04-blog` | 11 posts → content collection + one layout; mojibake repaired | All 11 match v1 |
-| 5 | `v2-05-images` | AVIF/WebP pipeline, 1.5 MB of JPEG optimised | Byte-count table before/after |
-| 6 | `v2-06-pages` | 6 static pages ported; projects/skills/experience → typed `src/data` | Screenshot diff per page |
-| 7 | `v2-07-seo` | Canonicals, absolute + generated OG images, sitemap, robots, RSS, JSON-LD | Sitemap complete; structured data validates |
-| 8 | `v2-08-perf-headers` | Immutable asset caching; 5 runtime API calls → build time with cached fallback; Lighthouse CI budget | Lighthouse before/after |
-| 9 | `v2-09-qa` | Playwright route + interaction smoke tests, axe a11y, 404 page | Tests pass |
-| 10 | `v2-10-cutover` | Merge `v2` → `main`, delete v1 `.html` and `assets/` | **Owner sign-off required** |
+| PR | Branch | Scope | Landed as |
+|----|--------|-------|-----------|
+| 1 | `v2-01-scaffold` | Astro + TS toolchain, Vercel build config, CI, this document | ✅ #1 |
+| 2 | `v2-02-design-system` | `styles.css` ported, fonts self-hosted, `BaseLayout`/`Nav`/`Footer` | ✅ #2 |
+| 3 | `v2-03-islands` | `main.js` → per-page TS modules; SPA router → `ClientRouter`; dead code removed | ✅ #3 |
+| 4 | `v2-04-blog` | 11 posts → content collection + one layout; mojibake repaired | ✅ #4 |
+| 5 | `v2-05-images` | AVIF/WebP pipeline, 1.5 MB of JPEG optimised | ✅ #6 |
+| 6 | `v2-06-pages` | 6 static pages ported; projects/skills/experience → typed `src/data` | ✅ #5 |
+| 7 | `v2-07-seo` | Canonicals, absolute + generated OG images, sitemap, robots, RSS, JSON-LD | ✅ #7, corrected by #14 |
+| 8 | `v2-08-perf-headers` | Immutable asset caching; runtime API calls → build time with cached fallback | ✅ #8 |
+| 9 | `v2-09-qa` | Playwright route + interaction tests, axe a11y, 404 page | ✅ #10, with #9, #11 and #12 |
+| 10 | `v2-10-cutover` | Merge `v2` → `main`, delete v1 `.html` and `assets/` | ✅ #13, signed off and merged |
+
+`ClientRouter` was dropped in PR 8 rather than kept: prefetch on hover gives
+v1's instant-nav feel without a router to keep `<head>` in sync. The Stack
+table above still names it, and the reasoning that replaced it is in
+`docs/testing.md` under "A note on the router".
 
 ## Rollback
 
-Until PR 10, rollback is a no-op: `main` is unmodified. After cutover, `git revert` of
-the merge commit restores v1 in full, since no v1 file is deleted before that point.
+Until PR 10, rollback was a no-op: `main` was unmodified for the whole
+migration. PR 10 was merged as a **merge commit** (`7a7c2dc`) rather than
+squashed, precisely so that rollback stays one `git revert` of that commit —
+which restores v1 in full, since no v1 file was deleted before that point.
