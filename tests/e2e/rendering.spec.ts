@@ -2,28 +2,25 @@ import { test, expect, isLocal } from '../fixtures';
 import { solidPng } from '../png';
 
 /**
- * Image box geometry: aspect-ratio distortion and layout shift.
- *
- * Two distinct things can go wrong with an `<img>`, and this file covers one
- * of each:
+ * Image box geometry. Two distinct things can go wrong with an `<img>`, and
+ * this file guards one of each. Both were defects when these tests were
+ * written; both were fixed upstream while this branch was in flight, and each
+ * fix is a single CSS declaration that is easy to lose again. So every test
+ * here is now a regression guard, with the measured cost of losing the
+ * declaration recorded beside it -- which is the point of having measured it.
  *
  *   A. the element *has* `width`/`height` content attributes. Those map to
  *      presentational hints for the CSS `width` and `height` properties. An
  *      author rule of `width: 100%` overrides the width hint but leaves the
  *      height hint standing, so the box becomes (container width x attribute
- *      height) and the picture is stretched. This is `.figure img`, it is
- *      real, and it is measured below. `Figure.astro`'s own header documents
- *      it as v1 behaviour reproduced on purpose, so these tests are the
- *      standing record of what that costs rather than a discovery.
+ *      height) and the picture is stretched. This is `.figure img`, now held
+ *      correct by `height: auto`.
  *
  *   B. the element has *no* `width`/`height` attributes, so nothing in the
- *      markup reserves its box. This is `.banner img`, whose space is
- *      reserved by `aspect-ratio: 2 / 1` in global.css instead. Those tests
- *      are a regression guard on that one declaration, with the measured cost
- *      of losing it recorded beside them.
+ *      markup reserves its box and the page reflows when the bytes land. This
+ *      is `.banner img`, now held correct by `aspect-ratio: 2 / 1`.
  *
- * Nothing here is fixed in this change: src/styles/** and src/components/**
- * are outside its ownership. Full numbers in docs/testing.md.
+ * Full before/after numbers in docs/testing.md.
  */
 
 const EPSILON = 0.01; // 1% of the aspect ratio
@@ -31,34 +28,31 @@ const EPSILON = 0.01; // 1% of the aspect ratio
 test.describe('figure images keep their aspect ratio', () => {
   /**
    * `/blog-ipc-closure-bug` carries `yavin-welcome.jpg`, served through
-   * `Figure.astro` and `astro:assets` as a 664-wide JPEG (plus AVIF and WebP
-   * candidates) and declared `width="800" height="411"`.
+   * `Figure.astro` and `astro:assets` and declared `width="800" height="411"`.
    *
-   * Measured on Chromium:
-   *   1280px viewport -> rendered 664.0 x 411.0, ratio 0.6190 (+20.5%)
-   *     390px viewport -> rendered 350.0 x 411.0, ratio 1.1743 (+128.5%)
-   * `getComputedStyle` reports `width: 664px; height: 411px` -- the width
-   * follows the container per `width: 100%`, the height is the content
-   * attribute. The UA's `aspect-ratio` hint has no effect because both axes
-   * are already definite.
+   * What this guards, measured on the tree before `.figure img { height: auto }`
+   * landed:
+   *   1280px viewport -> rendered 664x411 instead of 664x341: +20.5% too tall
+   *     390px viewport -> rendered 350x411: +128.5%, taller than it is wide
+   * `getComputedStyle` showed `width: 664px; height: 411px` -- the width
+   * following the container per `width: 100%`, the height straight from the
+   * content attribute, and the UA's `aspect-ratio` hint powerless because both
+   * axes were already definite.
    *
-   * Routing the figures through the image pipeline did not change this: the
-   * optimised `<img>` still carries `width`/`height` (correctly -- they are
-   * what reserve the box), and `.figure img` still has no `height: auto`. The
-   * fix is one declaration in the stylesheet.
+   * Every figure declared 800 wide was stretched ~20.5%, since the factor is
+   * (declared width / rendered width); the one declared 1154x834 was +73.8%.
+   * The attributes themselves are correct and must stay -- they are what
+   * reserves the box before the image decodes -- so `height: auto` is the only
+   * fix, and these tests exist because removing it would silently restretch
+   * every figure in every post.
    */
   const POST = '/blog-ipc-closure-bug';
 
   for (const viewport of [
-    { width: 1280, height: 900, label: 'desktop 1280', measured: '664x411, +20.5% taller' },
-    { width: 390, height: 844, label: 'mobile 390', measured: '350x411, +128.5% taller' },
+    { width: 1280, height: 900, label: 'desktop 1280', wasRendered: '664x411, +20.5% taller' },
+    { width: 390, height: 844, label: 'mobile 390', wasRendered: '350x411, +128.5% taller' },
   ]) {
     test(`${viewport.label}: rendered ratio matches the intrinsic ratio`, async ({ page }) => {
-      // KNOWN BROKEN (${viewport.measured}). `test.fail()` records the defect
-      // without a red run, and turns red the moment `.figure img` gains
-      // `height: auto`.
-      test.fail();
-
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto(POST);
 
@@ -90,21 +84,29 @@ test.describe('figure images keep their aspect ratio', () => {
       expect(
         Math.abs(m.renderedRatio - m.intrinsicRatio),
         `rendered ${m.rendered} (ratio ${m.renderedRatio.toFixed(4)}) vs intrinsic ` +
-          `${m.natural} (ratio ${m.intrinsicRatio.toFixed(4)}); computed ${m.computed}`,
+          `${m.natural} (ratio ${m.intrinsicRatio.toFixed(4)}); computed ${m.computed}. ` +
+          `Before \`height: auto\` this rendered ${viewport.wasRendered}.`,
       ).toBeLessThan(EPSILON);
     });
   }
 
-  test('diagnosis: the height presentational hint is what pins the box', async ({ page }) => {
-    // This one passes. It is the diagnosis rather than the complaint: the
-    // computed height equals the `height` *attribute* in CSS pixels while the
-    // computed width follows the container. That mechanism is why `height:
-    // auto` is the fix, and why nothing about the image files is at fault.
+  test('the height attribute is still emitted, and no longer pins the box', async ({ page }) => {
+    // Both halves of the mechanism, because the fix had to keep one and break
+    // the other. The `width`/`height` attributes must stay -- they are what
+    // reserves the box before the image decodes, and dropping them would trade
+    // stretching for layout shift. What must *not* hold any more is the
+    // computed height equalling the attribute: that is the presentational hint
+    // winning, which was the defect.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(POST);
 
     const img = page.locator('.figure img').first();
+    await expect(img).toHaveAttribute('width', /^\d+$/);
+    await expect(img).toHaveAttribute('height', /^\d+$/);
     await img.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => img.evaluate((n) => (n as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
 
     const m = await img.evaluate((node) => {
       const el = node as HTMLImageElement;
@@ -118,40 +120,28 @@ test.describe('figure images keep their aspect ratio', () => {
         computedHeight: parseFloat(cs.height),
         computedWidth: parseFloat(cs.width),
         containerWidth: container.getBoundingClientRect().width,
+        cssHeight: cs.height,
       };
     });
 
-    expect(m.computedHeight, 'height is pinned to the content attribute').toBeCloseTo(
-      m.attrHeight,
-      0,
-    );
-    expect(m.computedWidth, 'width follows the container, per `width: 100%`').toBeCloseTo(
+    expect(m.computedWidth, 'width still follows the container, per `width: 100%`').toBeCloseTo(
       m.containerWidth,
       0,
     );
-  });
-
-  test('the figure img still carries the height attribute that causes it', async ({ page }) => {
-    // The other half of the diagnosis, and the thing a fix would remove. The
-    // figures now go through `Figure.astro` and `astro:assets`, which still
-    // emits `width`/`height` -- correctly, since those are what reserve the
-    // box -- so the fix belongs in the stylesheet (`height: auto` on
-    // `.figure img`), not in the component.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(POST);
-    const img = page.locator('.figure img').first();
-    await expect(img).toHaveAttribute('width', /^\d+$/);
-    await expect(img).toHaveAttribute('height', /^\d+$/);
+    // The attribute says 411 for an image that is really 341 tall at this
+    // width. If the height hint were winning again, these would be equal.
     expect(
-      await img.evaluate((n) => getComputedStyle(n).height),
-      'computed height is a pixel length taken from the attribute',
-    ).toMatch(/^\d+(\.\d+)?px$/);
+      Math.abs(m.computedHeight - m.attrHeight),
+      `computed height ${m.cssHeight} must not be pinned to the height attribute ` +
+        `(${m.attrHeight}px); if it is, \`height: auto\` has been lost from \`.figure img\``,
+    ).toBeGreaterThan(1);
   });
 
-  test('census: how many figures are affected, and by how much', async ({ page }) => {
-    // The scale of the defect on record, rather than inferred from one
-    // example. Asserts only that the census is non-empty; the numbers are the
-    // output.
+  test('census: every figure on the site keeps its ratio', async ({ page }) => {
+    // The scale of what is being guarded, rather than one example. Before the
+    // fix this printed +20.5% to +20.8% for everything declared 800 wide and
+    // +73.8% for the 1154x834 screenshot. It now prints ~0.0% throughout, and
+    // asserts it.
     const posts = [
       '/blog-introducing-yavin',
       '/blog-yavin-stack',
@@ -159,7 +149,7 @@ test.describe('figure images keep their aspect ratio', () => {
       '/blog-multi-provider-mcp',
       '/blog-sandboxing-test-runs',
     ];
-    const report: unknown[] = [];
+    const report: { post: string; stretchedBy: string; offBy: number }[] = [];
 
     await page.setViewportSize({ width: 1280, height: 900 });
     for (const path of posts) {
@@ -177,28 +167,36 @@ test.describe('figure images keep their aspect ratio', () => {
           .toBe(true);
       }
       report.push(
-        ...(await imgs.evaluateAll((nodes, p) =>
-          nodes.map((node) => {
-            const el = node as HTMLImageElement;
-            const rect = el.getBoundingClientRect();
-            const intrinsic = el.naturalHeight / el.naturalWidth;
-            const rendered = rect.height / rect.width;
-            return {
-              post: p,
-              src: el.getAttribute('src'),
-              intrinsic: `${el.naturalWidth}x${el.naturalHeight}`,
-              rendered: `${Math.round(rect.width)}x${Math.round(rect.height)}`,
-              stretchedBy: `${(((rendered - intrinsic) / intrinsic) * 100).toFixed(1)}%`,
-            };
-          }),
-        path)),
+        ...(await imgs.evaluateAll(
+          (nodes, p) =>
+            nodes.map((node) => {
+              const el = node as HTMLImageElement;
+              const rect = el.getBoundingClientRect();
+              const intrinsic = el.naturalHeight / el.naturalWidth;
+              const rendered = rect.height / rect.width;
+              return {
+                post: p,
+                src: el.getAttribute('src'),
+                intrinsic: `${el.naturalWidth}x${el.naturalHeight}`,
+                rendered: `${Math.round(rect.width)}x${Math.round(rect.height)}`,
+                stretchedBy: `${(((rendered - intrinsic) / intrinsic) * 100).toFixed(1)}%`,
+                offBy: Math.abs(rendered - intrinsic),
+              };
+            }),
+          path,
+        )),
       );
     }
 
     test.info().annotations.push({ type: 'figure-census', description: JSON.stringify(report) });
     // eslint-disable-next-line no-console
     console.log('FIGURE CENSUS ' + JSON.stringify(report));
-    expect(report.length, 'there are figure images to measure').toBeGreaterThan(0);
+
+    expect(report.length, 'the census must not silently find nothing').toBeGreaterThan(5);
+    expect(
+      report.filter((r) => r.offBy >= EPSILON).map((r) => `${r.post} ${r.stretchedBy}`),
+      'every figure must render at its intrinsic ratio',
+    ).toEqual([]);
   });
 });
 

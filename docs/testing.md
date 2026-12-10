@@ -36,13 +36,18 @@ built.
 ### Current status
 
 ```
-127 passed (40.2s)
+126 passed (51.1s)
 ```
 
-Six of those 127 are marked `test.fail()` — they assert the *intended*
-behaviour of a known defect, so they pass by failing and will go red the moment
-the defect is fixed. That is the signal to delete the test, not to loosen it.
-They are findings 1, 3 (×2) and 5–7 below.
+Three of those 126 are marked `test.fail()` — they assert the *intended*
+behaviour of a known defect, so they pass by failing and go red the moment the
+defect is fixed. They are the three recorded a11y debt rules, findings 5–7.
+
+It started as six. Findings 1, 3 and 4 were fixed upstream while this branch
+was in flight, and each of their `test.fail()` tests went red on the next CI
+run — which is how the fixes were noticed. Those tests are now ordinary
+assertions guarding the fix. This is the intended life cycle of a `test.fail()`
+here: when it goes red, convert it, never loosen it.
 
 Nothing in the suite is skipped, and nothing is quarantined.
 
@@ -80,7 +85,7 @@ tests/
     clipboard.spec.ts         copy button, toast, mailto links
     sparks.spec.ts            click particle canvas
     reveal.spec.ts            scroll reveal, both motion preferences
-    navigation.spec.ts        ClientRouter + re-initialisation
+    navigation.spec.ts        navigation, prefetch, re-initialisation
     not-found.spec.ts         the 404 page
     a11y.spec.ts              axe-core + structural assertions
     rendering.spec.ts         image aspect ratio and layout shift
@@ -118,6 +123,7 @@ shows up as a failing route instead of as silence.
 | footer clock + year on **all 17** routes | `clock.spec.ts` | placeholder `--:--:-- IST` must be replaced; UTC+5:30 conversion pinned with `clock.setFixedTime` at two instants, including the midnight 12-hour boundary |
 | home 12-hour clock, and its absence elsewhere | `clock.spec.ts`, `routes.spec.ts` | |
 | marquee cloned **exactly once** | `home-interactions.spec.ts` | child count must be even *and* the second half an exact repeat of the first — a double clone gives 3× and fails both |
+| the marquee clone is hidden from assistive technology | `home-interactions.spec.ts` | exactly half hidden, and specifically the second half — hiding the whole track would pass a loose check while silencing the skills list |
 | avatar flip by click and by Enter/Space, `aria-expanded`, Space does not scroll | `home-interactions.spec.ts` | |
 | QR open/close, relabelling, close-on-face, QR-beats-flip precedence | `home-interactions.spec.ts` | |
 | experience accordions: `data-open` + `aria-expanded`, isolation between items | `home-interactions.spec.ts` | |
@@ -136,7 +142,7 @@ shows up as a failing route instead of as silence.
 | 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, recovery actually leaves the page | `not-found.spec.ts` | also at a *nested* unknown path — see finding 8 |
 | axe-core WCAG 2.0/2.1 A+AA on 8 routes | `a11y.spec.ts` | split into a gate and recorded debt, see below |
 | one `h1`, no skipped heading levels, `alt` on every image, accessible names on buttons/links/embeds, one of each landmark, no focus trap | `a11y.spec.ts` | |
-| figure image aspect ratio (defect); banner box reservation and CLS at 390 px and 1280 px (regression guard) | `rendering.spec.ts` | the CLS tests serve a generated 1280×640 PNG in place of GitHub's OG endpoint, so the number is reproducible |
+| figure images render at their intrinsic ratio; banner images reserve their box, with no CLS at 390 px or 1280 px | `rendering.spec.ts` | regression guards on two one-line CSS fixes that landed upstream — findings 3 and 4. The CLS tests serve a generated 1280×640 PNG in place of GitHub's OG endpoint, so the number is reproducible |
 
 ### The clipboard permission
 
@@ -195,11 +201,13 @@ report and goes red the moment one is fixed. See the findings below.
 ## What is deliberately not covered, and why
 
 - **SEO metadata** — canonical, Open Graph, Twitter, JSON-LD, sitemap, robots,
-  RSS. A parallel change is rewriting all of it and any assertion here would
-  break on arrival. `<title>` *is* asserted, because it is page content the
-  client-side router has to keep in step, and `noindex` on `/404` is asserted
-  because that page is new in this change. Everything else belongs with the
-  SEO work.
+  RSS. That is the `<Seo>` component's business and arrived in its own change;
+  assertions here would duplicate its tests and pin its output shape from the
+  outside. Two exceptions: `<title>` *is* asserted, because it is page content
+  and because v1's router losing track of it is the specific regression this
+  port had to avoid; and `noindex` on `/404` is asserted, because that page is
+  new here — as a `/noindex/` substring match, since the exact directive
+  string (`noindex, nofollow`) is `<Seo>`'s to decide.
 - **Firefox and WebKit.** The clipboard permission names in
   `playwright.config.ts` are Chromium-only, and `page.clock`, the
   `layout-shift` PerformanceObserver and `devicePixelRatio` assertions all
@@ -237,14 +245,24 @@ report and goes red the moment one is fixed. See the findings below.
 ## Findings
 
 Everything below was measured on this branch, Chromium, against the built
-site. None of it is fixed here: `src/scripts/**` and `src/styles/**` are
-outside this change's ownership. Each finding has a test, and the ones that are
-genuine defects are marked `test.fail()` so the suite records them without
-going red and turns red when they are fixed.
+site, after merging `v2`. Nothing is fixed here: `src/scripts/**`,
+`src/styles/**` and `src/components/**` are outside this change's ownership.
 
-### 1. The marquee clone is not hidden from assistive technology
+**Three of the nine were fixed upstream while this branch was in flight** —
+findings 1, 3 and 4 — so their tests are now regression guards rather than
+complaints. That is the suite doing its job: each one went red the moment the
+defect was fixed, which is how the fix was noticed at all. The before-numbers
+are kept with each, because every one of the three fixes is a line or two that
+is easy to lose again, and a guard without the cost of losing it recorded is
+just an assertion nobody will dare delete.
 
-`src/scripts/interactions.ts`, `initMarquee`:
+The remaining six are live. They are marked `test.fail()`, so the suite records
+them without going red and turns red when they are fixed — at which point the
+right move is to convert the test, as findings 1, 3 and 4 show.
+
+### 1. The marquee clone was not hidden from assistive technology — fixed
+
+`src/scripts/interactions.ts`, `initMarquee`, as ported from v1:
 
 ```ts
 const clone = track.cloneNode(true) as HTMLElement;
@@ -253,16 +271,23 @@ Array.from(clone.children).forEach((child) => { track.appendChild(child); });
 ```
 
 The `aria-hidden` lands on `clone`, which is then thrown away — only its
-*children* are moved into the original track, and they carry no `aria-hidden`.
-Measured: 24 children in the first marquee track, 0 of them `aria-hidden`. A
-screen reader reads "Python TypeScript JavaScript … Python TypeScript
+*children* are moved into the original track, and they carried nothing.
+Measured: **24 children in the first marquee track, 0 of them `aria-hidden`**.
+A screen reader read "Python TypeScript JavaScript … Python TypeScript
 JavaScript". v1's bug, faithfully ported.
 
-Fix: set `aria-hidden` on each moved child, or append the clone itself and hide
-that. One line in `src/scripts/interactions.ts`.
+**Fixed upstream** by setting the attribute on each moved child. Re-measured:
+24 children, 12 `aria-hidden`, and the hidden twelve are the second half.
+
+This is a good example of why the test asserts "exactly half" rather than "more
+than zero". The broken version *looks* right at a glance — there is an
+`aria-hidden` on the line above the loop — and the obvious over-correction,
+hiding the whole track, would also pass a loose check while silencing the
+skills list entirely. The test now also asserts that the *first* half is not
+hidden, so neither mistake can come back.
 
 Test: `home-interactions.spec.ts` → "the duplicated marquee items are hidden
-from assistive technology" (`test.fail()`).
+from assistive technology".
 
 ### 2. Scroll reveal does nothing on any of the 11 blog posts
 
@@ -285,60 +310,64 @@ to the list is a one-line change in `src/scripts/reveal.ts`.
 Test: `reveal.spec.ts` → "FINDING: the 11 blog posts have no reveal targets at
 all" (passing, as a record of the current state).
 
-### 3. `.figure img` is vertically stretched
+### 3. `.figure img` was vertically stretched — fixed, and here is what it cost
 
-`global.css` has no `height: auto` anywhere. `.figure img { width: 100% }`
-overrides the `width` presentational hint but leaves the `height` hint
-standing, so the box becomes (container width × attribute height).
+`.figure img { width: 100% }` overrides the `width` presentational hint but
+leaves the `height` hint standing, so the box became (container width ×
+attribute height). `getComputedStyle` showed the mechanism exactly:
+`width: 664px; height: 411px; aspect-ratio: auto 800 / 411` — the width
+following the container, the height straight from the content attribute, and
+the UA's ratio hint powerless because both axes were already definite.
 
 Measured on `/blog-ipc-closure-bug` — `yavin-welcome.jpg`, declared
-`width="800" height="411"`, true ratio 0.5138:
+`width="800" height="411"`, truly 664×341 as served:
 
-| viewport | rendered | ratio | vertical stretch |
-|---|---|---|---|
-| 1280 px | 664.0 × 411.0 | 0.6190 | **+20.5 %** |
-| 390 px | 350.0 × 411.0 | 1.1743 | **+128.5 %** |
+| viewport | rendered | stretch |
+|---|---|---|
+| 1280 px | 664 × 411 (should be 664 × 341) | **+20.5 %** |
+| 390 px | 350 × 411 | **+128.5 %** — taller than it is wide |
 
-`getComputedStyle` confirms the mechanism: `width: 664px; height: 411px;
-aspect-ratio: auto 800 / 411` — the width follows the container, the height is
-the content attribute, and the UA's `aspect-ratio` hint has no effect because
-both axes are already definite.
+Census of every figure on the site at 1280 px, before and after:
 
-**Routing the figures through `Figure.astro` and `astro:assets` did not change
-this.** The optimised `<img>` still carries `width`/`height` (correctly — they
-are what reserve the box), the `<picture>` is `display: contents` so the `<img>`
-is still the layout child of `.figure`, and `.figure img` still has no
-`height: auto`. `Figure.astro`'s own header says so explicitly: *"v1 lets the
-`height` attribute stretch the image on narrow viewports; that behaviour is
-reproduced rather than fixed, because this PR may not change how the site
-looks."* So this is a known, deliberately deferred item rather than a
-discovery — what is new here is the measurement of what it costs, and a test
-that goes red when it is finally fixed.
-
-Census of every figure image on the five posts that have one, at 1280 px
-(intrinsic sizes are the resampled 664-wide variants the pipeline now serves):
-
-| post | image | intrinsic | rendered | stretch |
+| post | image | declared | before | after |
 |---|---|---|---|---|
-| `/blog-introducing-yavin` | `yavin-launch` | 664×431 | 664×520 | +20.6 % |
-| `/blog-yavin-stack` | `yavin-stack-2` | 664×341 | 664×412 | +20.8 % |
-| `/blog-yavin-stack` | `yavin-stack-1` | 664×479 | 664×834 | **+74.1 %** |
-| `/blog-ipc-closure-bug` | `yavin-welcome` | 664×341 | 664×411 | +20.5 % |
-| `/blog-multi-provider-mcp` | `yavin-agent-steps` | 664×420 | 664×507 | +20.7 % |
-| `/blog-multi-provider-mcp` | `yavin-pending-approval` | 664×351 | 664×424 | +20.8 % |
+| `/blog-introducing-yavin` | `yavin-launch` | 664×431 | +20.6 % | 0.3 % |
+| `/blog-yavin-stack` | `yavin-stack-2` | 664×341 | +20.8 % | 0.6 % |
+| `/blog-yavin-stack` | `yavin-stack-1` | 664×479 | **+74.1 %** | 0.3 % |
+| `/blog-ipc-closure-bug` | `yavin-welcome` | 664×341 | +20.5 % | 0.3 % |
+| `/blog-multi-provider-mcp` | `yavin-agent-steps` | 664×420 | +20.7 % | 0.4 % |
+| `/blog-multi-provider-mcp` | `yavin-pending-approval` | 664×351 | +20.8 % | 0.5 % |
 
-Every image declared 800 wide stretches by ~20.5 %, because the factor is
-(declared width ÷ rendered width). The one declared 1154×834 is downscaled
-further and distorts far more: **+74.1 %**. At 390 px the images render taller
-than they are wide.
+Everything declared 800 wide stretched ~20.5 %, because the factor is
+(declared width ÷ rendered width). The one declared 1154×834 was downscaled
+further and distorted far more. The residual 0.3–0.6 % after the fix is
+sub-pixel layout rounding, which is why the test's tolerance is on the ratio
+(1 %) rather than demanding an exact match.
 
-Fix: `height: auto` on `.figure img`. One declaration; affects every figure in
-every post.
+Two things were worth establishing before anyone changed anything, and both
+are now in the test file:
+
+- **`astro:assets` did not cause it and could not fix it.** Routing the figures
+  through `Figure.astro` resampled them to 664 wide but kept emitting
+  `width`/`height`, so the distortion was unchanged — I re-measured rather than
+  assumed. The attributes are *correct* and must stay: they are what reserves
+  the box before the image decodes, and removing them would trade this defect
+  for finding 4's. So the fix had to be `height: auto` in the stylesheet, and
+  nowhere else.
+- **It was deliberate, not an oversight.** `Figure.astro`'s own header said so:
+  *"v1 lets the `height` attribute stretch the image on narrow viewports; that
+  behaviour is reproduced rather than fixed, because this PR may not change how
+  the site looks."* A port that reproduces a defect on purpose is a reasonable
+  call, but only if someone later measures what is being reproduced.
+
+**Fixed upstream** with `height: auto` on `.figure img`. The tests now guard
+both halves: the rendered ratio matches the intrinsic ratio at both viewports,
+the attributes are still emitted, and the computed height is *not* equal to the
+attribute — that last one being the specific symptom of the hint winning again.
 
 Tests: `rendering.spec.ts` → the two "rendered ratio matches the intrinsic
-ratio" tests (`test.fail()`), plus three passing tests that pin the mechanism
-(the computed height equals the attribute, the attribute is still emitted, and
-the census above).
+ratio" tests, "the height attribute is still emitted, and no longer pins the
+box", and the census.
 
 ### 4. `.banner img` box reservation — the fix landed, and it works
 
