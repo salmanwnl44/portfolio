@@ -1201,6 +1201,11 @@ a:active {
 
 .banner img {
   width: 100%;
+  /* The GitHub repo cards are 1280x640 and carry no width/height attributes,
+     so nothing reserved their box and they shifted the layout as they loaded.
+     Declaring the ratio reserves it; the rendered size is unchanged, because
+     2:1 is what they resolve to once decoded anyway. */
+  aspect-ratio: 2 / 1;
   border-radius: var(--radius-lg);
   background: var(--bg-skeleton);
   box-shadow: 0 2px 8px -4px #0006;

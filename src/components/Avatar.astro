@@ -1,0 +1,129 @@
+---
+/**
+ * Avatar — a fixed-size square portrait, optimised.
+ *
+ * v1 shipped the full-resolution portrait at every use site:
+ *
+ *     <!-- index.html hero, 1024x1024 source, 308 KB -->
+ *     <img class="avatar" src="./assets/portrait-anime.jpg"
+ *          alt="Anime portrait of Salman Ansari" width="128" height="128" />
+ *
+ *     <!-- every blog post byline, the same 308 KB file at 36x36 -->
+ *     <img src="./assets/portrait-anime.jpg" alt="Salman Ansari"
+ *          width="36" height="36" />
+ *
+ * This emits the same single `<img>` (same classes, same `width`/`height`)
+ * wrapped in a `<picture>` that offers AVIF and WebP before the raster
+ * fallback, with a density-based `srcset` for 1x/2x/3x screens.
+ *
+ * Deliberately *not* cropped: v1 relies on CSS `object-fit: cover` on
+ * `.avatar` and `.author img`, so sharp resizes by width only and the browser
+ * does the identical centre-crop it did in v1. Passing a height to sharp would
+ * also look right but would bake the crop in, and this PR may not change
+ * pixels.
+ *
+ * Per-format quality, as in Figure.astro, which is why this uses three
+ * `getImage()` calls rather than `<Picture>`. PSNR is each variant against
+ * v1's full-resolution file resampled to the same box — fidelity to what v1
+ * renders today, measured on the 2x descriptor (the one a retina screen picks):
+ *
+ *   AVIF q50  — portrait-anime at the 128px box: 4.29 KB, 36.6 dB (v1 serves
+ *               308 KB for the same 128px box). q45 falls to 35.5 dB.
+ *   WebP q74  — 4.81 KB, 36.3 dB. Unlike the blog screenshots, WebP is
+ *               competitive on a photographic avatar, so it is worth shipping.
+ *   raster q82 — 9.97 KB, 37.3 dB. The fallback carries the whole load on an
+ *               old browser and is still 97% below v1; q78 saves 1 KB for
+ *               0.6 dB, which is not a trade worth making on the one path that
+ *               has no better option.
+ *
+ * The saving here is not from turning quality down — it is from resizing a
+ * 1024px source to the 128px and 36px boxes it is actually displayed in, which
+ * v1 never did. Reproduce with `python -X utf8 scripts/image_report.py`.
+ *
+ * Grayscale is left to CSS. `.avatar` applies `filter: grayscale(1)` and
+ * `.avatar-wrap:hover .avatar` removes it, so the colour data must survive
+ * into the shipped file; the component must not pre-desaturate.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+/** 4.29 KB / 36.6 dB at the 128px box. Measured; see the note above. */
+const AVIF_QUALITY = 50;
+/** 4.81 KB / 36.3 dB — competitive with AVIF on photographic content. */
+const WEBP_QUALITY = 74;
+/** JPEG, or PNG for a PNG source. The one path with no better option. */
+const RASTER_QUALITY = 82;
+
+/** Device pixel ratios worth serving for a 36–128px box. */
+const DENSITIES = [1, 2, 3];
+
+interface Props {
+  /** Imported image, e.g. `import anime from '@/assets/portrait-anime.jpg'`. */
+  src: ImageMetadata;
+  /** Required. Copy v1's alt text verbatim. */
+  alt: string;
+  /** Rendered box in CSS px. 128 for the hero avatar, 36 for a blog byline. */
+  size?: number;
+  /** Non-square box: `width`/`height` override `size`. */
+  width?: number;
+  height?: number;
+  /**
+   * Above the fold? The hero avatar is the LCP candidate, so it wants
+   * `loading="eager"` + `fetchpriority="high"`. Defaults to lazy.
+   */
+  priority?: boolean;
+  /** Classes for the `<img>` — `"avatar"` for the hero faces, none for a byline. */
+  class?: string;
+  /**
+   * Fallback format for browsers with neither AVIF nor WebP. Defaults to the
+   * source's own format so a flat-colour PNG logo is not re-encoded as JPEG.
+   */
+  fallbackFormat?: 'jpeg' | 'png' | 'webp';
+}
+
+const {
+  src,
+  alt,
+  size = 128,
+  width = size,
+  height = size,
+  priority = false,
+  class: className,
+  fallbackFormat = src.format === 'png' ? 'png' : 'jpeg',
+} = Astro.props;
+
+/**
+ * Resize by width only — see the note above on cropping. Never upscale: a 36px
+ * byline at 3x wants 108px, which every portrait source comfortably has, but a
+ * small logo may not.
+ */
+const requestWidth = Math.min(width, src.width);
+
+const [avif, webp, fallback] = await Promise.all([
+  getImage({ src, width: requestWidth, densities: DENSITIES, format: 'avif', quality: AVIF_QUALITY }),
+  getImage({ src, width: requestWidth, densities: DENSITIES, format: 'webp', quality: WEBP_QUALITY }),
+  getImage({
+    src,
+    width: requestWidth,
+    densities: DENSITIES,
+    format: fallbackFormat,
+    quality: RASTER_QUALITY,
+  }),
+]);
+---
+
+<picture style="display: contents">
+  <source type="image/avif" srcset={avif.srcSet.attribute} />
+  <source type="image/webp" srcset={webp.srcSet.attribute} />
+  <img
+    src={fallback.src}
+    srcset={fallback.srcSet.attribute}
+    alt={alt}
+    class={className}
+    width={width}
+    height={height}
+    loading={priority ? 'eager' : 'lazy'}
+    decoding="async"
+    fetchpriority={priority ? 'high' : undefined}
+  />
+</picture>

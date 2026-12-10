@@ -4,12 +4,16 @@
  * mailto handling only.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs } from '../lib/schema';
 import Clipboard from '../components/behaviour/Clipboard.astro';
 ---
 
 <BaseLayout
   title={'Resume — Salman Ansari'}
   description={'Résumé of Salman Ansari — software developer, AI and computer vision.'}
+  ogTitle="Resume — Salman Ansari"
+  ogDescription="Software developer working in AI, computer vision and systems programming."
+  jsonLd={breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Resume', path: '/resume' }])}
 >
   <main id="main" class="wrap">
     <div class="page-head">

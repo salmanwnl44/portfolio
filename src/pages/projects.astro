@@ -3,12 +3,16 @@
  * Projects page. Markup copied verbatim from v1 projects.html.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { breadcrumbs } from '../lib/schema';
 
 ---
 
 <BaseLayout
   title={'Projects — Salman Ansari'}
   description={'Every project by Salman Ansari — Connduit, Yavin, Scarif, Scarif AI Database Editor, CV attendance system and more.'}
+  ogTitle="Projects — Salman Ansari"
+  ogDescription="Everything I've built end to end: AI tooling, distributed data services and computer vision."
+  jsonLd={breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Projects', path: '/projects' }])}
 >
   <main id="main" class="wrap">
     <div class="page-head">

@@ -1,0 +1,95 @@
+---
+/**
+ * Every tag a crawler or social scraper reads, in one place.
+ *
+ * v1's metadata was hand-copied into 17 documents and had drifted badly:
+ *   - `rel="canonical"` was missing from 15 of them
+ *   - `og:image` was a **relative** path (`./assets/portrait.jpg`), which is
+ *     not resolvable by a scraper, so every social card was broken
+ *   - 4 of the 11 posts declared `twitter:card=summary_large_image` and then
+ *     shipped no image at all
+ *   - analytics, blog, projects, resume and support had no Open Graph tags
+ *   - there was no sitemap, no robots.txt and no feed
+ *   - and the hand-rolled SPA router swapped page content without touching
+ *     any of this, so after one in-page navigation a crawler saw the *first*
+ *     page's metadata for every subsequent URL
+ *
+ * Absolute URLs are built against `Astro.site`, which is pinned to the `www`
+ * host because the apex 308s to it: a canonical pointing at a redirect is a
+ * canonical a crawler has to resolve before it can trust it.
+ */
+export type OgType = 'website' | 'article' | 'profile';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  ogType?: OgType;
+  /** Defaults to `title`. v1 often used a shorter headline here. */
+  ogTitle?: string;
+  /** Defaults to `description`. */
+  ogDescription?: string;
+  /** Site-root-relative or `./`-relative; resolved to absolute. */
+  image?: string;
+  imageAlt?: string;
+  publishedTime?: string | null;
+  modifiedTime?: string | null;
+  /** Rendered as-is into a ld+json block. One object or several. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  ogType = 'website',
+  ogTitle,
+  ogDescription,
+  image = '/og/default.png',
+  imageAlt,
+  publishedTime,
+  modifiedTime,
+  jsonLd,
+  noindex = false,
+} = Astro.props;
+
+const site = Astro.site!;
+
+/** `./assets/x.jpg`, `/assets/x.jpg` and a full URL all become absolute. */
+function absolute(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return new URL(path.replace(/^\.\//, '/'), site).href;
+}
+
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, site).href;
+const imageUrl = absolute(image);
+const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={ogTitle ?? title} />
+<meta property="og:description" content={ogDescription ?? description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:site_name" content="Salman Ansari" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:alt" content={imageAlt ?? ogTitle ?? title} />
+
+{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+{modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+{ogType === 'article' && <meta property="article:author" content="Salman Ansari" />}
+
+{/* Every page now ships an image, so the large card is always honest. */}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={ogTitle ?? title} />
+<meta name="twitter:description" content={ogDescription ?? description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={imageAlt ?? ogTitle ?? title} />
+
+<link rel="alternate" type="application/rss+xml" title="Salman Ansari — Blog" href={new URL('/rss.xml', site).href} />
+
+{blocks.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
