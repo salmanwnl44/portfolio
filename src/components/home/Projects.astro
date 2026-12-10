@@ -1,0 +1,172 @@
+---
+/**
+ * Home project cards.
+ *
+ * Markup copied verbatim from v1 index.html (section: PROJECTS),
+ * with the mojibake repaired. Verified against v1 by
+ * scripts/compare_fidelity.py.
+ */
+---
+
+<section class="section" id="projects">
+  <h2 class="section-title">My Projects</h2>
+
+    <article class="project">
+      <div class="project-inner">
+        <div class="banner">
+          <img src="https://opengraph.githubassets.com/1/salmanwnl44/connduit" alt="Connduit repository preview"
+            loading="lazy" />
+          <span class="banner-badge">v0.1.0 released</span>
+          <span class="banner-badge right">297 TESTS · RUST</span>
+        </div>
+        <div class="project-body">
+          <div class="project-head">
+            <h3 class="project-name">Connduit</h3>
+            <div class="project-actions">
+              <a class="btn" href="./blog-connduit-v0-1-0">Build notes</a>
+              <a class="btn" href="https://github.com/salmanwnl44/connduit/releases/tag/v0.1.0" target="_blank"
+                rel="noopener">v0.1.0</a>
+              <a class="btn" href="https://github.com/salmanwnl44/connduit" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5Z" />
+                </svg>
+                GitHub
+              </a>
+            </div>
+          </div>
+          <p class="project-desc">A small, spec-first HTTP/1.1 reverse proxy and API gateway written in Rust — now
+            shipped as <strong>v0.1.0</strong> across GitHub Releases, <code>crates.io</code>
+            (<code>connduit 0.1.0</code>), and <code>npm</code> (<code>@connduit/connduit</code>).</p>
+          <ul class="project-points">
+            <li>One-pass <code>version = 2</code> TOML validation with line numbers, single-pass path normalization,
+              exact-first + longest-prefix routing, 5 independent deadlines, in-flight capacity caps, and a
+              loopback-only admin listener (<code>/livez</code>, <code>/readyz</code>, <code>/stats</code>).</li>
+            <li>297 passing tests, 4 fuzz targets, 15 CI checks per PR, CycloneDX 1.6 SBOM (131 components), and
+              attested build provenance across 4 release targets.</li>
+          </ul>
+          <p class="tech-label">Technologies Used:</p>
+          <div class="tech-row">
+            <span class="tech">Rust</span><span class="tech">Axum</span><span class="tech">Tokio</span><span
+              class="tech">Reqwest</span><span class="tech">TOML</span><span class="tech">Tracing</span><span
+              class="tech">SBOM</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="project-inner">
+        <div class="banner">
+          <img src="https://opengraph.githubassets.com/1/salmanwnl44/Yavin-Rust-1" alt="Yavin repository preview"
+            loading="lazy" />
+          <span class="banner-badge">58 tests passing</span>
+          <span class="banner-badge right">IN DEVELOPMENT</span>
+        </div>
+        <div class="project-body">
+          <div class="project-head">
+            <h3 class="project-name">Yavin</h3>
+            <div class="project-actions">
+              <a class="btn" href="https://github.com/salmanwnl44/Yavin-Rust-1" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5Z" />
+                </svg>
+                GitHub
+              </a>
+            </div>
+          </div>
+          <p class="project-desc">An AI code editor where developers write, test and review code in one place.
+            Suggestions draw on your own codebase, and every AI change lands in a side-by-side review screen so you
+            stay in control of what gets accepted.</p>
+          <ul class="project-points">
+            <li>Built-in test panel: find, run, stop and inspect tests without leaving the editor.</li>
+            <li>Secure Rust + Tauri engine that blocks unsafe commands and file access outside the project.</li>
+          </ul>
+          <p class="tech-label">Technologies Used:</p>
+          <div class="tech-row">
+            <span class="tech">React</span><span class="tech">TypeScript</span><span class="tech">Python</span><span
+              class="tech">Rust</span><span class="tech">Tauri</span><span class="tech">RAG</span><span
+              class="tech">Vitest</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="project-inner">
+        <div class="banner">
+          <img src="https://opengraph.githubassets.com/1/salmanwnl44/yavin-architect"
+            alt="Scarif repository preview" loading="lazy" />
+          <span class="banner-badge">10 nodes</span>
+        </div>
+        <div class="project-body">
+          <div class="project-head">
+            <h3 class="project-name">Scarif</h3>
+            <div class="project-actions">
+              <a class="btn" href="https://github.com/salmanwnl44/yavin-architect" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5Z" />
+                </svg>
+                GitHub
+              </a>
+            </div>
+          </div>
+          <p class="project-desc">A database service that spreads data across servers to handle growth — a SQL
+            database split across 10 nodes, each packaged for repeatable deployment, behind an API layer that
+            balances traffic so no single node becomes a bottleneck.</p>
+          <ul class="project-points">
+            <li>Health alerts that flag node failures early, before users notice.</li>
+          </ul>
+          <p class="tech-label">Technologies Used:</p>
+          <div class="tech-row">
+            <span class="tech">Docker</span><span class="tech">GCP</span><span class="tech">SQL</span><span
+              class="tech">Cloud Monitoring</span><span class="tech">REST APIs</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="project-inner">
+        <div class="banner">
+          <img src="https://opengraph.githubassets.com/1/salmanwnl44/Scarif-AI-Database-Editor-v0.1.0"
+            alt="Scarif AI Database Editor repository preview" loading="lazy" />
+          <span class="banner-badge">Live demo</span>
+        </div>
+        <div class="project-body">
+          <div class="project-head">
+            <h3 class="project-name">Scarif AI Database Editor</h3>
+            <div class="project-actions">
+              <a class="btn" href="https://scarif-ai-database-editor-v0-1-0.onrender.com/" target="_blank"
+                rel="noopener">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg>
+                Live
+              </a>
+              <a class="btn" href="https://github.com/salmanwnl44/Scarif-AI-Database-Editor-v0.1.0" target="_blank"
+                rel="noopener">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5Z" />
+                </svg>
+                GitHub
+              </a>
+            </div>
+          </div>
+          <p class="project-desc">An AI-powered database editor that turns natural language into SQL, backed by
+            Google Gemini and Groq. Ask a question, read the generated query, run it against your schema.</p>
+          <p class="tech-label">Technologies Used:</p>
+          <div class="tech-row">
+            <span class="tech">JavaScript</span><span class="tech">Python</span><span
+              class="tech">Gemini</span><span class="tech">Groq</span><span class="tech">SQL</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  <p style="margin-top:4px"><a class="btn" href="./projects">View all projects →</a></p>
+</section>
