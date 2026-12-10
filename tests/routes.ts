@@ -6,9 +6,11 @@
  * from `projects.html`. Any change to this list is a change to the site's
  * public URL surface and should be a deliberate, reviewed act.
  *
- * `title` is the full `<title>` the page must render. It is checked because a
- * client-side navigation that fails to update `document.title` is exactly the
- * regression v1's hand-rolled router shipped.
+ * `title` is the full `<title>` the page must render. It is checked because
+ * failing to update `document.title` on navigation is exactly the regression
+ * v1's hand-rolled router shipped. v2 serves a fresh document per navigation,
+ * which makes it true for free -- the assertion stays because it must never
+ * regress again, whichever mechanism is in place.
  */
 
 import { posts } from '../src/data/posts';

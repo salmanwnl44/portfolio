@@ -4,40 +4,48 @@ import { solidPng } from '../png';
 /**
  * Image box geometry: aspect-ratio distortion and layout shift.
  *
- * `src/styles/global.css` contains no `height: auto` and no `aspect-ratio`
- * anywhere, which lets two distinct things go wrong with an `<img>`:
+ * Two distinct things can go wrong with an `<img>`, and this file covers one
+ * of each:
  *
- *   A. the element has `width`/`height` content attributes. Those map to
+ *   A. the element *has* `width`/`height` content attributes. Those map to
  *      presentational hints for the CSS `width` and `height` properties. An
  *      author rule of `width: 100%` overrides the width hint but leaves the
  *      height hint standing, so the box becomes (container width x attribute
- *      height) and the picture is stretched. This is `.figure img`, and it is
- *      real: measured below.
+ *      height) and the picture is stretched. This is `.figure img`, it is
+ *      real, and it is measured below. `Figure.astro`'s own header documents
+ *      it as v1 behaviour reproduced on purpose, so these tests are the
+ *      standing record of what that costs rather than a discovery.
  *
- *   B. the element has no `width`/`height` attributes at all, so nothing
- *      reserves its box before the bytes arrive. This is `.banner img`. Also
- *      real -- but it does *not* produce measurable CLS, for the reason
- *      recorded in that describe block. Both results are in docs/testing.md.
+ *   B. the element has *no* `width`/`height` attributes, so nothing in the
+ *      markup reserves its box. This is `.banner img`, whose space is
+ *      reserved by `aspect-ratio: 2 / 1` in global.css instead. Those tests
+ *      are a regression guard on that one declaration, with the measured cost
+ *      of losing it recorded beside them.
  *
- * Nothing is fixed here: src/styles/** is outside this change's ownership.
+ * Nothing here is fixed in this change: src/styles/** and src/components/**
+ * are outside its ownership. Full numbers in docs/testing.md.
  */
 
 const EPSILON = 0.01; // 1% of the aspect ratio
 
 test.describe('figure images keep their aspect ratio', () => {
   /**
-   * `/blog-ipc-closure-bug` carries `assets/blog/yavin-welcome.jpg`, intrinsic
-   * 800x411 (ratio 0.5138), declared `width="800" height="411"`.
+   * `/blog-ipc-closure-bug` carries `yavin-welcome.jpg`, served through
+   * `Figure.astro` and `astro:assets` as a 664-wide JPEG (plus AVIF and WebP
+   * candidates) and declared `width="800" height="411"`.
    *
    * Measured on Chromium:
    *   1280px viewport -> rendered 664.0 x 411.0, ratio 0.6190 (+20.5%)
    *     390px viewport -> rendered 350.0 x 411.0, ratio 1.1743 (+128.5%)
    * `getComputedStyle` reports `width: 664px; height: 411px` -- the width
    * follows the container per `width: 100%`, the height is the content
-   * attribute. `aspect-ratio` computes to `auto 800 / 411`, which has no
-   * effect because both axes are already definite.
+   * attribute. The UA's `aspect-ratio` hint has no effect because both axes
+   * are already definite.
    *
-   * The fix is `height: auto` on `.figure img`, in the stylesheet.
+   * Routing the figures through the image pipeline did not change this: the
+   * optimised `<img>` still carries `width`/`height` (correctly -- they are
+   * what reserve the box), and `.figure img` still has no `height: auto`. The
+   * fix is one declaration in the stylesheet.
    */
   const POST = '/blog-ipc-closure-bug';
 
@@ -101,11 +109,15 @@ test.describe('figure images keep their aspect ratio', () => {
     const m = await img.evaluate((node) => {
       const el = node as HTMLImageElement;
       const cs = getComputedStyle(el);
+      // `.closest('figure')`, not `parentElement`: `Figure.astro` wraps the
+      // `<img>` in a `<picture style="display: contents">`, which has no box
+      // of its own, so the containing block is the `<figure>`.
+      const container = el.closest('figure')!;
       return {
         attrHeight: Number(el.getAttribute('height')),
         computedHeight: parseFloat(cs.height),
         computedWidth: parseFloat(cs.width),
-        parentWidth: el.parentElement!.getBoundingClientRect().width,
+        containerWidth: container.getBoundingClientRect().width,
       };
     });
 
@@ -114,9 +126,26 @@ test.describe('figure images keep their aspect ratio', () => {
       0,
     );
     expect(m.computedWidth, 'width follows the container, per `width: 100%`').toBeCloseTo(
-      m.parentWidth,
+      m.containerWidth,
       0,
     );
+  });
+
+  test('the figure img still carries the height attribute that causes it', async ({ page }) => {
+    // The other half of the diagnosis, and the thing a fix would remove. The
+    // figures now go through `Figure.astro` and `astro:assets`, which still
+    // emits `width`/`height` -- correctly, since those are what reserve the
+    // box -- so the fix belongs in the stylesheet (`height: auto` on
+    // `.figure img`), not in the component.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(POST);
+    const img = page.locator('.figure img').first();
+    await expect(img).toHaveAttribute('width', /^\d+$/);
+    await expect(img).toHaveAttribute('height', /^\d+$/);
+    expect(
+      await img.evaluate((n) => getComputedStyle(n).height),
+      'computed height is a pixel length taken from the attribute',
+    ).toMatch(/^\d+(\.\d+)?px$/);
   });
 
   test('census: how many figures are affected, and by how much', async ({ page }) => {
@@ -175,27 +204,35 @@ test.describe('figure images keep their aspect ratio', () => {
 
 test.describe('repo banner images reserve their box', () => {
   /**
-   * `.banner img` on `/projects` (7 of them) and `/` (4) has `loading="lazy"`,
-   * no `width`/`height` and no `aspect-ratio`, with `.banner { width: 300px }`
-   * and `.banner img { width: 100% }`.
+   * The 11 GitHub repo-preview images (7 on `/projects`, 4 on `/`) have
+   * `loading="lazy"` and no `width`/`height` attributes, so nothing in the
+   * markup reserves their space. `.banner img { aspect-ratio: 2 / 1 }` in
+   * global.css does it instead, which is correct for GitHub's 1280x640 OG
+   * cards: at `.banner`'s 300px that computes to exactly the 150px the loaded
+   * image settles at.
    *
-   * The missing reservation is real and is asserted deterministically below:
-   * the placeholder box is 300x24 (the `alt` text's line box) and grows to
-   * 300x150 when the image lands -- an unreserved 126px jump.
+   * These tests are a regression guard on that one CSS line, and they are
+   * worth the ~15s because the line is easy to lose and the cost of losing it
+   * is measured, not theoretical. Against the same tree with the declaration
+   * removed:
    *
-   * Whether that jump *scores* as cumulative layout shift is load-timing
-   * dependent, which is why the gate here is not a CLS threshold. Measured on
-   * this branch with a deterministic 1280x640 stand-in served from memory, at
-   * 0ms/120ms/400ms simulated latency and 1280px/390px viewports: 0.0000 on
-   * 14 idle runs, then 0.0032 and 0.1564 once the suite was running in
-   * parallel and the machine was loaded. Chromium's lazy-load lookahead
-   * usually fetches these images while they are still below the fold, so the
-   * growth lands off-screen and scores nothing -- but not reliably.
+   *   placeholder box   300x24 (the `alt` text's line box), jumping to 300x150
+   *                     when the image lands -- an unreserved 126px
+   *   CLS, image arriving while the banner is on screen
+   *                     390px  -> 0.1792, reproduced 7/7 runs
+   *                     1280px -> 0.0000, reproduced 7/7 runs
+   *   CLS, organic (load, scroll, read)
+   *                     0.0000 on fourteen idle runs, then 0.0032, 0.0518,
+   *                     0.0996 and 0.1564 under parallel load
    *
-   * `aspect-ratio: 2 / 1` is the right fix: GitHub's OG cards are 1280x640,
-   * and `width: 100%` + `aspect-ratio: 2/1` at 300px wide computes to exactly
-   * the 150px the loaded image settles at, so it reserves the correct box and
-   * changes nothing once loaded.
+   * With the declaration in place all four of those numbers are 0.
+   *
+   * The 390/1280 split is the layout, not luck: at 390px `.banner { width:
+   * 100% }` stacks the image above the card's text, so growth pushes
+   * everything below it down; at 1280px the banner is a 300px column beside
+   * text already taller than 150px, so growth is absorbed inside the card.
+   * That is why the guard has to run at a mobile width -- a desktop-only
+   * measurement would have reported no problem either way.
    */
   const OG_PNG = solidPng(1280, 640);
 
@@ -216,9 +253,8 @@ test.describe('repo banner images reserve their box', () => {
     });
   }
 
-  test('nothing reserves the banner box: no attributes, no aspect-ratio', async ({ page }) => {
-    // The defect itself, stated as the two facts that cause it. Deterministic:
-    // it reads attributes and computed style, not timing.
+  test('the box is reserved in CSS, since the markup does not reserve it', async ({ page }) => {
+    // Deterministic: it reads attributes and computed style, not timing.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/projects');
 
@@ -236,41 +272,48 @@ test.describe('repo banner images reserve their box', () => {
     test.info().annotations.push({ type: 'banner-boxes', description: JSON.stringify(boxes) });
 
     for (const box of boxes) {
+      // Still no attributes -- the images are third-party URLs whose size the
+      // build cannot know, which is exactly why the CSS has to do it.
       expect(box.hasAttrs, 'no width/height attributes on .banner img').toBe(false);
-      expect(box.aspectRatio, 'no aspect-ratio reserved in CSS').toBe('auto');
+      expect(box.aspectRatio, 'the 2:1 ratio is declared in CSS').toBe('2 / 1');
+      expect(box.placeholder, 'the box is 300x150 before the image arrives').toBe('300x150');
     }
   });
 
-  test('measurement: the box grows by ~126px when the image arrives', async ({ page }) => {
-    // Deterministic because the two states are two separate loads, not a race:
-    // first with the request aborted (the suite's default policy), then with
-    // the stand-in served.
+  test('the box does not move when the image arrives', async ({ page }) => {
+    // Two separate loads rather than a race: first with the request aborted
+    // (the suite's default network policy), then with the stand-in served. If
+    // the reservation is right, the box is identical in both.
     await page.setViewportSize({ width: 1280, height: 900 });
 
     await page.goto('/projects');
     const placeholder = await page
       .locator('.banner img')
       .first()
-      .evaluate((n) => n.getBoundingClientRect().height);
+      .evaluate((n) => {
+        const r = n.getBoundingClientRect();
+        return { width: r.width, height: r.height };
+      });
 
     await serveBanners(page);
     await page.goto('/projects');
     const loaded = page.locator('.banner img').first();
     await expect.poll(() => loaded.evaluate((n) => (n as HTMLImageElement).complete)).toBe(true);
-    const after = await loaded.evaluate((n) => ({
-      width: n.getBoundingClientRect().width,
-      height: n.getBoundingClientRect().height,
-    }));
-
-    test.info().annotations.push({
-      type: 'banner-growth',
-      description: JSON.stringify({ placeholderHeight: placeholder, ...after }),
+    const after = await loaded.evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      return { width: r.width, height: r.height };
     });
 
-    // 1280x640 at 300px wide settles at 150px tall; the alt-text placeholder
-    // is ~24px, so the unreserved jump is ~126px.
+    test.info().annotations.push({
+      type: 'banner-box',
+      description: JSON.stringify({ placeholder, after }),
+    });
+
     expect(after.height / after.width, 'the loaded box is 2:1').toBeCloseTo(0.5, 2);
-    expect(after.height - placeholder, 'the box is not reserved, so it grows').toBeGreaterThan(100);
+    expect(
+      Math.abs(after.height - placeholder.height),
+      'the reserved box already matches the loaded box',
+    ).toBeLessThan(1);
   });
 
   const OBSERVE_CLS = (): void => {
@@ -296,49 +339,22 @@ test.describe('repo banner images reserve their box', () => {
     });
   }
 
-  /**
-   * Measuring CLS "organically" -- load the page, scroll through it, read the
-   * number -- gives a value that depends entirely on when the bytes arrive
-   * relative to the scroll position. Measured across runs on this branch:
-   * 0.0000 (fourteen idle runs), then 0.0032, 0.0518, 0.0996 and 0.1564 once
-   * the suite was running in parallel. Chromium's lazy-load lookahead usually
-   * fetches these images while they are still below the fold, so the growth
-   * lands off-screen and scores nothing -- but not reliably. A gate on a
-   * number like that is a coin toss, not a test.
-   *
-   * These two tests pin the case that *is* reproducible, and which is the
-   * actual user-visible failure: the response is delayed past the point where
-   * the reader has already scrolled the banner into view, so the growth
-   * necessarily shifts content the viewport can see. Measured four times each:
-   *
-   *   390px  -> CLS 0.1792 every time  (above the 0.1 "good" threshold)
-   *   1280px -> CLS 0.0000 every time
-   *
-   * The split is the layout. At 390px `.banner { width: 100% }` stacks the
-   * image above the card's text, so growing it pushes everything below down.
-   * At 1280px the banner is a 300px column beside text that is already taller
-   * than 150px, so the growth is absorbed inside the card and moves nothing.
-   */
-  for (const { width, shifts } of [
-    { width: 390, shifts: true },
-    { width: 1280, shifts: false },
-  ]) {
-    test(`layout shift at ${width}px when a banner loads while it is on screen`, async ({
+  for (const width of [390, 1280]) {
+    test(`no layout shift at ${width}px when a banner loads while it is on screen`, async ({
       page,
     }) => {
-      // At 390px this is a KNOWN BROKEN case and goes green the moment
-      // `.banner img` reserves its box. At 1280px it is a passing regression
-      // guard: the number is already zero and must stay there.
-      if (shifts) test.fail();
-
-      // Long enough that the scroll below always lands first.
+      // The deterministic case, and the one the reservation exists for: the
+      // response is delayed past the point where the reader has already
+      // scrolled the banner into view, so an unreserved box would necessarily
+      // shift content the viewport can see. Without `aspect-ratio` this
+      // measured 0.1792 at 390px, 7/7 runs.
       await serveBanners(page, 2_500);
       await page.setViewportSize({ width, height: 844 });
       await page.addInitScript(OBSERVE_CLS);
       await page.goto('/projects');
 
       // Put the first banner near the top of the viewport, so everything
-      // below it is on screen when it grows.
+      // below it is on screen when the image lands.
       const banner = page.locator('.banner img').first();
       await banner.evaluate((n) =>
         n.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }),
@@ -349,21 +365,23 @@ test.describe('repo banner images reserve their box', () => {
         .toBe(true);
 
       const result = await readCls(page);
-      test.info().annotations.push({ type: 'cls-deterministic', description: JSON.stringify(result) });
+      test.info().annotations.push({
+        type: 'cls-deterministic',
+        description: JSON.stringify(result),
+      });
       // eslint-disable-next-line no-console
       console.log(`CLS (banner on screen) /projects @${width}px ` + JSON.stringify(result));
 
-      expect(
-        result.cls,
-        `shifts: ${JSON.stringify(result.shifts)} -- the banner grew while on screen`,
-      ).toBeLessThan(0.1);
+      expect(result.cls, `shifts: ${JSON.stringify(result.shifts)}`).toBeLessThan(0.1);
     });
   }
 
   test('measurement: organic CLS while scrolling /projects', async ({ page }) => {
-    // Logged, not gated. See the test above for why there is no threshold
-    // here: the organic number is load-timing dependent and ranges from
-    // 0.0000 to 0.1564 on an unchanged tree.
+    // Logged, not gated. The organic number is load-timing dependent -- on the
+    // tree before the `aspect-ratio` fix it ranged 0.0000 to 0.1564 without
+    // any code changing -- so a threshold on it would be a coin toss. The
+    // deterministic tests above are the gate; this exists so the number is on
+    // the record of every run.
     await serveBanners(page, 120);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(OBSERVE_CLS);

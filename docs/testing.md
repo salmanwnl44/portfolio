@@ -36,13 +36,13 @@ built.
 ### Current status
 
 ```
-123 passed (43.7s)
+127 passed (40.2s)
 ```
 
-Seven of those 123 are marked `test.fail()` — they assert the *intended*
+Six of those 127 are marked `test.fail()` — they assert the *intended*
 behaviour of a known defect, so they pass by failing and will go red the moment
-the defect is fixed. That is the signal to fix the test, not the code. They are
-findings 1, 3 (×2), 4 and 5–7 below.
+the defect is fixed. That is the signal to delete the test, not to loosen it.
+They are findings 1, 3 (×2) and 5–7 below.
 
 Nothing in the suite is skipped, and nothing is quarantined.
 
@@ -127,14 +127,16 @@ shows up as a failing route instead of as silence.
 | scroll reveal with motion allowed: `.reveal` on every target, `.is-visible` on entry, the 0–240 ms stagger | `reveal.spec.ts` | |
 | scroll reveal under `prefers-reduced-motion: reduce`: **no `.reveal` and no `.is-visible` at all** | `reveal.spec.ts` | tested as the opposite state, not as "no animation" |
 | other behaviours keep working under reduced motion | `reveal.spec.ts` | the click effect is deliberately not gated, as in v1 |
-| `ClientRouter` navigation updates `document.title` | `navigation.spec.ts` | v1's hand-rolled router did not; this is the regression guard |
-| navigation is client-side, not a full reload | `navigation.spec.ts` | a `window` counter that must survive the swap |
-| no double-initialisation after away-and-back: marquee, avatar listener, copy listener, clock interval, reveal classes | `navigation.spec.ts` | the clock test wraps `setInterval`/`clearInterval` and counts live 1 s timers |
-| back-button restores the previous title | `navigation.spec.ts` | |
-| 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, client-side recovery | `not-found.spec.ts` | |
+| every route has its own `<title>` after an in-browser navigation | `navigation.spec.ts` | v1's router swapped content and left the title alone; the guard stays whichever mechanism is in place |
+| navigation is a **full document load**, not a client-side swap | `navigation.spec.ts` | a `window` sentinel that must *not* survive — this is what notices if a router is reintroduced |
+| hovering a nav link emits `<link rel="prefetch">` and issues the request | `navigation.spec.ts` | `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }` is what replaced the router, so it is the mechanism the whole navigation story rests on |
+| prefetching does not navigate, and does not run the prefetched page's scripts | `navigation.spec.ts` | four hovers in a row leave the marquee counts, footer count and `<main>` count unchanged |
+| each load initialises each behaviour exactly once: marquee, avatar listener, copy listener, clock interval, reveal classes | `navigation.spec.ts` | driven through real link clicks; the clock test wraps `setInterval`/`clearInterval` and counts live 1 s timers |
+| back-button restores the previous title, content and live behaviours | `navigation.spec.ts` | |
+| 404: status, title, chrome, `noindex`, every recovery link fetchable, behaviours run, recovery actually leaves the page | `not-found.spec.ts` | also at a *nested* unknown path — see finding 8 |
 | axe-core WCAG 2.0/2.1 A+AA on 8 routes | `a11y.spec.ts` | split into a gate and recorded debt, see below |
 | one `h1`, no skipped heading levels, `alt` on every image, accessible names on buttons/links/embeds, one of each landmark, no focus trap | `a11y.spec.ts` | |
-| figure image aspect ratio; banner box reservation; CLS on `/projects` | `rendering.spec.ts` | |
+| figure image aspect ratio (defect); banner box reservation and CLS at 390 px and 1280 px (regression guard) | `rendering.spec.ts` | the CLS tests serve a generated 1280×640 PNG in place of GitHub's OG endpoint, so the number is reproducible |
 
 ### The clipboard permission
 
@@ -204,10 +206,10 @@ report and goes red the moment one is fixed. See the findings below.
   behave differently or not at all elsewhere. Cross-browser coverage is worth
   having, but it is a separate piece of work with its own API-compatibility
   shims, not a `projects` array entry.
-- **Organic CLS as a gate.** The number moves between 0.0000 and 0.1564 on an
-  unchanged tree depending on machine load, so it is logged, not asserted. The
-  deterministic variant — delay the image past the scroll — *is* gated. See
-  finding 4.
+- **Organic CLS as a gate.** On the tree before the `aspect-ratio` fix the
+  number moved between 0.0000 and 0.1564 with no code changing, purely on
+  machine load, so it is logged rather than asserted. The deterministic
+  variant — delay the image past the scroll — *is* gated. See finding 4.
 - **Visual regression / screenshots.** No baselines. Font rasterisation
   differs between a Windows developer machine and an Ubuntu runner, so
   pixel baselines would either be generated in CI (and never checked by a
@@ -283,15 +285,14 @@ to the list is a one-line change in `src/scripts/reveal.ts`.
 Test: `reveal.spec.ts` → "FINDING: the 11 blog posts have no reveal targets at
 all" (passing, as a record of the current state).
 
-### 3. `.figure img` is vertically stretched — confirmed, and worse than estimated
+### 3. `.figure img` is vertically stretched
 
 `global.css` has no `height: auto` anywhere. `.figure img { width: 100% }`
-overrides the `width` presentational hint from the `width="800"` attribute but
-leaves the `height="411"` hint standing, so the box becomes
-(container width × 411 px).
+overrides the `width` presentational hint but leaves the `height` hint
+standing, so the box becomes (container width × attribute height).
 
-Measured on `/blog-ipc-closure-bug`, `assets/blog/yavin-welcome.jpg`,
-intrinsic 800×411 (ratio 0.5138):
+Measured on `/blog-ipc-closure-bug` — `yavin-welcome.jpg`, declared
+`width="800" height="411"`, true ratio 0.5138:
 
 | viewport | rendered | ratio | vertical stretch |
 |---|---|---|---|
@@ -303,81 +304,89 @@ aspect-ratio: auto 800 / 411` — the width follows the container, the height is
 the content attribute, and the UA's `aspect-ratio` hint has no effect because
 both axes are already definite.
 
-The original estimate was ~14 % based on a 700 px column; the article column is
-actually 664 px, so desktop is 20.5 %. Mobile is far worse: at 390 px the image
-is taller than it is wide.
+**Routing the figures through `Figure.astro` and `astro:assets` did not change
+this.** The optimised `<img>` still carries `width`/`height` (correctly — they
+are what reserve the box), the `<picture>` is `display: contents` so the `<img>`
+is still the layout child of `.figure`, and `.figure img` still has no
+`height: auto`. `Figure.astro`'s own header says so explicitly: *"v1 lets the
+`height` attribute stretch the image on narrow viewports; that behaviour is
+reproduced rather than fixed, because this PR may not change how the site
+looks."* So this is a known, deliberately deferred item rather than a
+discovery — what is new here is the measurement of what it costs, and a test
+that goes red when it is finally fixed.
 
-Census of every figure image on the five posts that have one, at 1280 px:
+Census of every figure image on the five posts that have one, at 1280 px
+(intrinsic sizes are the resampled 664-wide variants the pipeline now serves):
 
 | post | image | intrinsic | rendered | stretch |
 |---|---|---|---|---|
-| `/blog-introducing-yavin` | `yavin-launch.jpg` | 800×520 | 664×520 | +20.5 % |
-| `/blog-yavin-stack` | `yavin-stack-2.jpg` | 800×412 | 664×412 | +20.5 % |
-| `/blog-yavin-stack` | `yavin-stack-1.jpg` | 1154×834 | 664×834 | **+73.8 %** |
-| `/blog-ipc-closure-bug` | `yavin-welcome.jpg` | 800×411 | 664×411 | +20.5 % |
-| `/blog-multi-provider-mcp` | `yavin-agent-steps.jpg` | 800×507 | 664×507 | +20.5 % |
-| `/blog-multi-provider-mcp` | `yavin-pending-approval.jpg` | 800×424 | 664×424 | +20.5 % |
+| `/blog-introducing-yavin` | `yavin-launch` | 664×431 | 664×520 | +20.6 % |
+| `/blog-yavin-stack` | `yavin-stack-2` | 664×341 | 664×412 | +20.8 % |
+| `/blog-yavin-stack` | `yavin-stack-1` | 664×479 | 664×834 | **+74.1 %** |
+| `/blog-ipc-closure-bug` | `yavin-welcome` | 664×341 | 664×411 | +20.5 % |
+| `/blog-multi-provider-mcp` | `yavin-agent-steps` | 664×420 | 664×507 | +20.7 % |
+| `/blog-multi-provider-mcp` | `yavin-pending-approval` | 664×351 | 664×424 | +20.8 % |
 
-Every image whose intrinsic width is 800 stretches by the same 20.5 %, because
-the stretch factor is (container width ÷ intrinsic width)⁻¹. The 1154 px-wide
-screenshot is downscaled further and so distorts far more: +73.8 %.
+Every image declared 800 wide stretches by ~20.5 %, because the factor is
+(declared width ÷ rendered width). The one declared 1154×834 is downscaled
+further and distorts far more: **+74.1 %**. At 390 px the images render taller
+than they are wide.
 
-Fix: `height: auto` on `.figure img`. Affects every figure in every post.
+Fix: `height: auto` on `.figure img`. One declaration; affects every figure in
+every post.
 
 Tests: `rendering.spec.ts` → the two "rendered ratio matches the intrinsic
-ratio" tests (`test.fail()`), plus a passing "diagnosis" test that pins the
-mechanism and a passing census across five posts.
+ratio" tests (`test.fail()`), plus three passing tests that pin the mechanism
+(the computed height equals the attribute, the attribute is still emitted, and
+the census above).
 
-### 4. `.banner img` reserves no box — real, and it costs **0.1792 CLS at mobile widths**
+### 4. `.banner img` box reservation — the fix landed, and it works
 
-The 11 repo-preview images (7 on `/projects`, 4 on `/`) have `loading="lazy"`,
-**no** `width`/`height` attributes and `aspect-ratio: auto`, with
-`.banner { width: 300px }` and `.banner img { width: 100% }`. Measured
-placeholder box: **300 × 24** (the `alt` text's line box), growing to
-**300 × 150** when the image lands — an unreserved **126 px** jump.
+The 11 GitHub repo-preview images (7 on `/projects`, 4 on `/`) have
+`loading="lazy"` and **no** `width`/`height` attributes, because they are
+third-party URLs whose size the build cannot know. Nothing in the markup
+reserves their space.
 
-Whether that jump *scores* as cumulative layout shift turned out to depend
-entirely on load timing, and establishing that took two passes.
+This was measured on the pre-`v2-08-perf` tree, where nothing reserved it at
+all, and then re-measured after `.banner img { aspect-ratio: 2 / 1 }` landed.
+Both sets of numbers, because the before set is what justifies keeping the
+guard:
 
-**First pass — organic measurement, inconclusive.** Load the page, scroll
-through it, read CLS. With a deterministic 1280×640 PNG served from memory in
-place of GitHub's OG endpoint, at 0/120/400 ms simulated latency and
-1280/390 px viewports: **0.0000 on fourteen idle runs**, then 0.0032, 0.0518,
-0.0996 and 0.1564 once the full suite was running in parallel and the machine
-was loaded. Chromium's lazy-load lookahead usually fetches these images while
-they are still below the fold, so the growth lands off-screen and scores
-nothing — but not reliably. A gate on a number that moves like that is a coin
-toss, not a test. **Do not read the early all-zero runs as "there is no
-shift".**
-
-**Second pass — deterministic.** Delay the stubbed response past the point
-where the reader has already scrolled the banner into view, so the growth
-necessarily shifts content the viewport can see. That is the real-world case
-(a reader on a slow connection) and it is perfectly reproducible — four runs
-each, then three more to confirm:
-
-| viewport | CLS | runs |
+| | without `aspect-ratio` | with it (current) |
 |---|---|---|
-| 390 px | **0.1792** | 7/7 identical |
-| 1280 px | **0.0000** | 7/7 identical |
+| placeholder box | 300 × 24 (the `alt` text's line box) | **300 × 150** |
+| box when the image lands | 300 × 150 — a 126 px jump | 300 × 150, **no movement** |
+| CLS, image arriving while the banner is on screen, 390 px | **0.1792** (7/7 runs) | **0.0000** |
+| CLS, same at 1280 px | 0.0000 (7/7 runs) | 0.0000 |
+| CLS, organic (load, scroll, read) | 0.0000 on 14 idle runs, then 0.0032 / 0.0518 / 0.0996 / **0.1564** under parallel load | 0.0000 |
 
-The split is the layout, not luck. At 390 px `.banner { width: 100% }` stacks
-the image above the card's text, so growing it pushes everything below it down.
-At 1280 px the banner is a 300 px column beside text that is already taller
-than 150 px, so the growth is absorbed inside the card and moves nothing.
+So the `aspect-ratio: 2 / 1` change was correct and did what it was meant to:
+at `.banner`'s 300 px it computes to exactly the 150 px the loaded 1280×640
+card settles at, so it reserves the right box and changes nothing once loaded
+(verified: the loaded box is 2:1 to two decimal places, and identical to the
+placeholder box to within 1 px).
 
-So: **mobile readers get 0.1792 CLS from this, which is above the 0.1 "good"
-threshold; desktop readers get none.** `aspect-ratio: 2 / 1` is the right fix —
-GitHub's OG cards are 1280×640, and `width: 100%` + `aspect-ratio: 2 / 1` at
-300 px wide computes to exactly the 150 px the loaded image settles at, so it
-reserves the correct box and changes nothing once loaded (verified: the loaded
-box is 2:1 to two decimal places). It should take the 390 px number to 0.0000.
+Two things in that table are worth keeping in mind:
 
-Tests: `rendering.spec.ts` → "nothing reserves the banner box" and "the box
-grows by ~126 px when the image arrives" (passing records); "layout shift at
-390 px when a banner loads while it is on screen" (`test.fail()`, the defect);
-the same at 1280 px (passing regression guard); and "measurement: organic CLS
-while scrolling /projects" (logged, not gated — that is the number that moves).
+- **The 390/1280 split is the layout, not luck.** At 390 px
+  `.banner { width: 100% }` stacks the image above the card's text, so growth
+  pushes everything below it down. At 1280 px the banner is a 300 px column
+  beside text already taller than 150 px, so growth is absorbed inside the
+  card. A desktop-only measurement would have reported no problem either way,
+  which is why the guard runs at a mobile width too.
+- **The organic CLS number is not a usable gate.** On the unfixed tree it
+  ranged 0.0000 to 0.1564 with no code changing, because Chromium's lazy-load
+  lookahead usually fetches these images while they are still below the fold —
+  so the growth lands off-screen and scores nothing, but not reliably. The
+  early all-zero runs nearly buried a real defect. The gated tests delay the
+  stubbed response past the point where the reader has already scrolled the
+  banner into view, which is both the real-world slow-connection case and
+  perfectly reproducible.
+
+Tests: `rendering.spec.ts` → "the box is reserved in CSS", "the box does not
+move when the image arrives", and "no layout shift at 390px / 1280px when a
+banner loads while it is on screen" (all passing regression guards on that one
+declaration), plus "measurement: organic CLS" (logged, not gated).
 
 ### 5. Colour contrast fails WCAG AA across the whole design system
 
@@ -466,19 +475,25 @@ path also gets the 404, with working recovery links".
 
 Worth recording so nobody re-investigates them:
 
+- **Every route has its own `<title>`** after an in-browser navigation,
+  including into a blog post and after the back button. The v1 regression —
+  its router swapping content and leaving the title alone — is gone.
 - **No double-initialisation anywhere.** The `dataset` guards hold. Across two
   away-and-back round trips the marquee child counts are identical, the avatar
   flip fires once per click, the copy button performs exactly one clipboard
   write, and exactly one 1-second interval is live after four navigations.
-- **`ClientRouter` does update `document.title`** on every client-side
-  navigation, including into a blog post and on the back button. The v1
-  regression is gone.
+- **Hover prefetch works and is inert.** Hovering a nav link injects a
+  `<link rel="prefetch">` and issues the request; it does not navigate, and it
+  does not execute the prefetched page's scripts — hovering four links in a row
+  leaves the home page's marquee counts, footer count and `<main>` count
+  unchanged.
+- **`onPageLoad`'s fallback path carries the load now.** With no router,
+  `astro:page-load` never fires, so the `DOMContentLoaded` →
+  `setTimeout(0)` path is the only one. It runs on all 18 routes, and runs
+  once: exactly one live 1-second clock interval per load.
 - **The DPR transform does not compound.** After two viewport resizes the
   canvas transform is still exactly `[dpr, dpr]`, so the `setTransform` fix for
   v1's `ctx.scale(dpr, dpr)` bug works.
-- **The footer clock survives a view transition.** The swap replaces the footer
-  node, and the clock keeps ticking because `init` re-queries on
-  `astro:page-load`.
 - **A blog post's second `<footer class="article-foot">` is fine.** It is
   inside `<article>`, so it is not a `contentinfo` landmark — there is exactly
   one `contentinfo` per page. The landmark assertions count roles, not tags,
@@ -487,6 +502,30 @@ Worth recording so nobody re-investigates them:
   not an `<iframe>`, and it carries `aria-label="Résumé PDF"`.
 - **No uncaught exceptions on any of the 18 routes**, with third-party network
   blocked.
+
+### A note on the router
+
+This suite was first written against a tree that still had Astro's
+`ClientRouter`, then rebased onto the tree that removed it in favour of
+`prefetch`. Three kinds of test were affected, and they were handled
+differently rather than uniformly:
+
+- **"`document.title` updates on client-side navigation"** became "every route
+  has its own `<title>` after an in-browser navigation". A full page load makes
+  it true for free, which is precisely the argument for dropping the router —
+  but it is the v1 regression and the assertion is nearly free, so it stays.
+- **"navigation is client-side, not a full reload"** was *inverted*, not
+  deleted. The `window` sentinel must now **not** survive. That is the test
+  that notices if a router is ever reintroduced, which would make all the
+  double-initialisation risks live again.
+- **The double-initialisation tests** were kept but re-aimed: they now drive
+  the behaviours through real link clicks rather than view transitions, and
+  guard `onPageLoad`'s fallback path against firing twice on a single load. The
+  mechanism changed; the symptom they look for did not.
+
+Nothing was deleted outright, because nothing turned out to be testing only
+the router: every one of them had a property worth asserting on the other side
+of the change.
 
 ## CI
 

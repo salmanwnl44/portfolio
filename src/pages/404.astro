@@ -5,9 +5,11 @@
  *
  * Reuses the inner-page shell every other secondary page uses
  * (`.page-head` / `.section-title.slug` / `.page-sub` / `.section` / `.btn`),
- * so it needs no new CSS. `noindex` goes through the `head` slot rather than
- * the layout, because this is the only route that wants it -- and the sitemap
- * integration already filters `/404` out.
+ * so it needs no new CSS.
+ *
+ * `noindex` is the `<Seo>` prop rather than a hand-written `<meta>` in the
+ * `head` slot, so the robots directive stays in one place; `astro.config.mjs`
+ * already filters `/404` out of the sitemap.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -15,9 +17,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout
   title={'404 — Salman Ansari'}
   description={'That page does not exist. Links to the rest of the site.'}
+  noindex
 >
-  <meta name="robots" content="noindex, follow" slot="head" />
-
   <main id="main" class="wrap">
     <div class="page-head">
       <a class="back-link" href="/">← back home</a>

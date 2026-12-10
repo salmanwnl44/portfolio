@@ -85,11 +85,14 @@ test.describe('404', () => {
     // The only metadata assertion in this suite. It is here rather than with
     // the SEO work because a 404 that is indexable is a defect in the page
     // itself, and the page is new in this change.
+    //
+    // `noindex` is asserted as a substring, not as the exact directive string:
+    // the page passes `noindex` to <Seo>, and the exact text <Seo> emits is
+    // that component's business, not this page's.
     await page.goto('/404');
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      'content',
-      'noindex, follow',
-    );
+    const robots = page.locator('meta[name="robots"]');
+    await expect(robots).toHaveCount(1);
+    await expect(robots).toHaveAttribute('content', /noindex/);
   });
 
   test('every recovery link points at a real route', async ({ page }) => {
@@ -119,14 +122,14 @@ test.describe('404', () => {
     await expect(page.locator('canvas.blood-sparks-canvas')).toHaveCount(1);
   });
 
-  test('a recovery link navigates client-side and updates the title', async ({ page }) => {
+  test('a recovery link actually gets you off the 404', async ({ page }) => {
     await page.goto('/404');
     await waitForBehaviour(page);
 
     await page.locator('.section .btn', { hasText: 'Projects' }).click();
-    // A view transition never fires a fresh `load`, so wait on the URL.
     await page.waitForURL('**/projects');
     await expect(page).toHaveTitle('Projects — Salman Ansari');
+    await expect(page.locator('h1')).toHaveText('/projects');
   });
 
   test('it reuses existing styles rather than shipping its own', async ({ page }) => {

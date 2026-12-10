@@ -4,10 +4,13 @@ import { test, expect, waitForBehaviour } from '../fixtures';
  * The home-page widgets from `src/scripts/interactions.ts`: the skills
  * marquee, the avatar flip, the QR overlay and the experience accordions.
  *
- * Every init in that module is guarded by a `dataset` flag because
- * `astro:page-load` can re-run it over DOM that survived a view transition.
- * The marquee is the one where a failed guard is *visible* -- the track would
- * be duplicated twice and the strip would stutter -- so it gets an exact
+ * Every init in that module is guarded by a `dataset` flag. Those guards
+ * mattered most under the view-transitions router, which could re-run an init
+ * over DOM that survived the swap; the router is gone, but `onPageLoad` still
+ * registers two paths (an `astro:page-load` listener that never fires, and a
+ * `DOMContentLoaded` fallback that does) so a double run is still the thing
+ * they prevent. The marquee is where a failed guard is *visible* -- the track
+ * would be duplicated twice and the strip would stutter -- so it gets an exact
  * count, not a "greater than".
  */
 

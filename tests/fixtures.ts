@@ -61,10 +61,12 @@ export { expect };
 /**
  * Wait for the behaviour modules to have run.
  *
- * Everything in src/scripts/* is registered through `onPageLoad`, which hangs
- * off `astro:page-load`. `page.goto` resolves on `load`, which can be before
- * that. The footer clock is on every page and is the cheapest observable proof
- * that at least one `astro:page-load` handler has run, so it is the gate.
+ * Everything in src/scripts/* is registered through `onPageLoad`. With no
+ * view-transitions router in the page, `astro:page-load` never fires and the
+ * `DOMContentLoaded` -> `setTimeout(0)` fallback is the only path -- so the
+ * inits land a macrotask *after* `load`, which is what `page.goto` resolves
+ * on. The footer clock is on every page and is the cheapest observable proof
+ * that the fallback has run, so it is the gate.
  */
 export async function waitForBehaviour(page: Page): Promise<void> {
   await expect(page.locator('[data-clock-24]')).not.toHaveText('--:--:-- IST');

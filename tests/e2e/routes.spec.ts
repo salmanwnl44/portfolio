@@ -10,9 +10,11 @@ import { ALL_ROUTES, TOP_LEVEL_ROUTES, POST_SLUGS } from '../routes';
  * /blog/ prefix impossible to land quietly.
  *
  * No SEO metadata is asserted anywhere in this suite (canonical, Open Graph,
- * Twitter, JSON-LD, sitemap, robots, RSS) -- that is being rewritten in a
- * parallel change. `<title>` is asserted, because it is page content that the
- * client-side router has to keep in step.
+ * Twitter, JSON-LD, sitemap, robots, RSS) -- that is the SEO component's
+ * business and is covered by its own change. `<title>` is asserted, because it
+ * is page content, and because v1's router losing track of it is the specific
+ * regression this port had to avoid. The one exception is `noindex` on `/404`,
+ * asserted in not-found.spec.ts, because that page is new here.
  */
 
 test.describe('routes', () => {

@@ -122,7 +122,7 @@ test.describe('mailto links', () => {
       const links = page.locator('a[href^="mailto:"]');
       const count = await links.count();
       expect(count, `${path} has at least one mailto link`).toBeGreaterThan(0);
-      // The dataset guard is what stops a second `astro:page-load` binding a
+      // The dataset guard is what stops a second `onPageLoad` run binding a
       // second listener and firing two toasts per click.
       for (let i = 0; i < count; i++) {
         await expect(links.nth(i)).toHaveAttribute('data-mailto-inited', 'true');
