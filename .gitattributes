@@ -1,0 +1,16 @@
+# Normalise to LF in the repo; CI builds on Linux while development is on Windows.
+* text=auto eol=lf
+
+# Binary assets must never be line-ending converted.
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.webp  binary
+*.avif  binary
+*.pdf   binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+
+# Generated — collapse in PR diffs.
+package-lock.json linguist-generated=true
